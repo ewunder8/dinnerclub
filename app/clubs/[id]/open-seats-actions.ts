@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   sendOpenSeatPosted,
   sendSeatRequestReceived,
@@ -70,7 +71,7 @@ async function sendOpenSeatNotifications({
   const supabase = await createClient();
 
   const [{ data: members }, { data: poster }] = await Promise.all([
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
     supabase.from("users").select("name, email").eq("id", posterId).single(),
   ]);
 
@@ -136,7 +137,7 @@ async function sendRequestReceivedNotification({
 
   if (!seat || !requester) return;
 
-  const { data: poster } = await supabase
+  const { data: poster } = await createAdminClient()
     .from("users")
     .select("email, email_notifications")
     .eq("id", seat.created_by)
@@ -213,7 +214,7 @@ async function sendRequestResponseNotification({
 
   if (!req) return;
 
-  const { data: requester } = await supabase
+  const { data: requester } = await createAdminClient()
     .from("users")
     .select("email, email_notifications")
     .eq("id", req.user_id)

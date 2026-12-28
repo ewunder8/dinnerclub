@@ -109,12 +109,12 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
               {waitlistedAttempts.length === 0
                 ? "On the waitlist"
                 : waitlistedAttempts.length === 1
-                ? `${waitlistedAttempts[0].users.name || waitlistedAttempts[0].users.email.split("@")[0]} is on the waitlist`
+                ? `${waitlistedAttempts[0].users?.name || waitlistedAttempts[0].users?.email?.split("@")[0] || "Member"} is on the waitlist`
                 : `${waitlistedAttempts.length} people on the waitlist`}
             </p>
             {waitlistedAttempts.length > 1 && (
               <p className="text-xs text-amber-700 mt-0.5">
-                {waitlistedAttempts.map((a) => a.users.name || a.users.email.split("@")[0]).join(", ")}
+                {waitlistedAttempts.map((a) => a.users?.name || a.users?.email?.split("@")[0] || "Member").join(", ")}
               </p>
             )}
             <p className="text-xs text-amber-700 mt-0.5">
@@ -138,10 +138,10 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
               {activeAttempts.map((a) => (
                 <div key={a.id} className="flex items-center gap-3">
                   <div className="w-7 h-7 rounded-full bg-citrus/15 flex items-center justify-center text-citrus-dark text-xs font-bold shrink-0">
-                    {(a.users.name || a.users.email).slice(0, 1).toUpperCase()}
+                    {(a.users?.name || a.users?.email || "M").slice(0, 1).toUpperCase()}
                   </div>
                   <span className="text-sm text-ink">
-                    {a.users.name || a.users.email.split("@")[0]}
+                    {a.users?.name || a.users?.email?.split("@")[0] || "Member"}
                   </span>
                   {a.user_id === userId && <span className="text-xs text-ink-muted">(you)</span>}
                 </div>
@@ -237,7 +237,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
           <span className="text-2xl">👑</span>
           <div>
             <p className="font-semibold text-ink text-sm">
-              {succeededAttempt.users.name || succeededAttempt.users.email.split("@")[0]}
+              {succeededAttempt.users?.name || succeededAttempt.users?.email?.split("@")[0] || "Member"}
               {succeededAttempt.user_id === userId && " (you)"}
             </p>
             <p className="text-xs text-ink-muted">Booked the table</p>

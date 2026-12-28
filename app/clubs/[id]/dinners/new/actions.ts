@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { sendDinnerPollCreated } from "@/lib/email";
 import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 
@@ -23,7 +24,7 @@ export async function notifyDinnerPollCreated({
   const [{ data: dinner }, { data: club }, { data: members }] = await Promise.all([
     supabase.from("dinners").select("title, theme_cuisine, theme_neighborhood, theme_vibe").eq("id", dinnerId).single(),
     supabase.from("clubs").select("name").eq("id", clubId).single(),
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
   ]);
 
   if (!dinner || !club || !members) return;

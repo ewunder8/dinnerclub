@@ -174,7 +174,7 @@ async function sendOneOffRatingPromptEmails({
   const supabase = await createClient();
 
   const [{ data: rsvps }, { data: restaurant }] = await Promise.all([
-    supabase
+    createAdminClient()
       .from("rsvps")
       .select("users ( id, email, email_notifications )")
       .eq("dinner_id", dinnerId)
@@ -226,7 +226,7 @@ async function sendOneOffConfirmedEmails({
   const supabase = await createClient();
 
   const [{ data: rsvps }, { data: restaurant }] = await Promise.all([
-    supabase
+    createAdminClient()
       .from("rsvps")
       .select("users ( id, email, email_notifications )")
       .eq("dinner_id", dinnerId)
@@ -279,7 +279,7 @@ async function sendOneOffCancellationEmails({
 }) {
   const supabase = await createClient();
 
-  const { data: rsvps } = await supabase
+  const { data: rsvps } = await createAdminClient()
     .from("rsvps")
     .select("users ( id, email, email_notifications )")
     .eq("dinner_id", dinnerId)
@@ -472,7 +472,7 @@ async function sendConfirmationEmails({
   const supabase = await createClient();
 
   const [{ data: members }, { data: restaurant }] = await Promise.all([
-    supabase
+    createAdminClient()
       .from("club_members")
       .select("users ( id, email, email_notifications )")
       .eq("club_id", clubId),
@@ -552,7 +552,7 @@ async function sendVotingOpenEmails({ dinnerId, clubId }: { dinnerId: string; cl
   const [{ data: dinner }, { data: club }, { data: members }, { data: options }] = await Promise.all([
     supabase.from("dinners").select("title, theme_cuisine, theme_neighborhood, theme_vibe").eq("id", dinnerId).single(),
     supabase.from("clubs").select("name").eq("id", clubId).single(),
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
     supabase.from("poll_options").select("id").eq("dinner_id", dinnerId).is("removed_at", null),
   ]);
 
@@ -623,7 +623,7 @@ async function sendRatingPromptEmails({ dinnerId, clubId }: { dinnerId: string; 
   if (!dinner) return;
 
   const [{ data: members }, { data: restaurant }] = await Promise.all([
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
     dinner.winning_restaurant_place_id
       ? supabase.from("restaurant_cache").select("name").eq("place_id", dinner.winning_restaurant_place_id).single()
       : Promise.resolve({ data: null }),
@@ -848,7 +848,7 @@ async function sendDateLockedEmails({ dinnerId, clubId, date }: { dinnerId: stri
   const [{ data: dinner }, { data: club }, { data: members }] = await Promise.all([
     supabase.from("dinners").select("title, theme_cuisine, theme_neighborhood, theme_vibe").eq("id", dinnerId).single(),
     supabase.from("clubs").select("name").eq("id", clubId).single(),
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
   ]);
 
   if (!dinner || !club || !members) return;
@@ -881,7 +881,7 @@ async function sendRestaurantPickedEmails({ dinnerId, clubId, placeId }: { dinne
   const [{ data: dinner }, { data: club }, { data: members }, { data: restaurant }] = await Promise.all([
     supabase.from("dinners").select("title, theme_cuisine, theme_neighborhood, theme_vibe, target_date").eq("id", dinnerId).single(),
     supabase.from("clubs").select("name").eq("id", clubId).single(),
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
     supabase.from("restaurant_cache").select("name").eq("place_id", placeId).single(),
   ]);
 
@@ -1083,7 +1083,7 @@ async function sendCancellationEmails({
   const supabase = await createClient();
 
   const [{ data: members }, { data: club }] = await Promise.all([
-    supabase.from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
+    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
     supabase.from("clubs").select("name").eq("id", clubId).single(),
   ]);
 

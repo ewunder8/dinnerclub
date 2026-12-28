@@ -33,10 +33,12 @@ export default async function UserProfilePage({
   const isOwnProfile = user.id === params.id;
 
   const [{ data: profile }, { data: viewer }] = await Promise.all([
-    supabase.from("users").select("id, name, email, avatar_url, city, beli_username, dietary_restrictions, dietary_public").eq("id", params.id).single(),
+    supabase.from("users").select("id, name, email, avatar_url, city, beli_username").eq("id", params.id).single(),
     supabase.from("users").select("name, avatar_url").eq("id", user.id).single(),
   ]);
 
+  // RLS hides people the viewer shares no club or dinner with. This has to stay
+  // above the admin queries below, which would otherwise expose anyone's stats.
   if (!profile) notFound();
 
   // Fetch data for stats in parallel
@@ -48,6 +50,7 @@ export default async function UserProfilePage({
     { data: rawTopRatings },
     { data: rawVotes },
     { data: rawSuggestions },
+    { data: dietary },
   ] = await Promise.all([
     admin.from("rsvps").select("dinner_id").eq("user_id", params.id).eq("status", "going"),
     isOwnProfile
@@ -72,7 +75,10 @@ export default async function UserProfilePage({
       .eq("suggested_by", params.id)
       .is("removed_at", null)
       .limit(50),
+    admin.from("users").select("dietary_restrictions").eq("id", params.id).eq("dietary_public", true).maybeSingle(),
   ]);
+
+  const dietaryRestrictions = dietary?.dietary_restrictions ?? [];
 
   // Dinners attended (completed only)
   const profileDinnerIds = (profileGoingRsvps ?? []).map(r => r.dinner_id);
@@ -271,11 +277,11 @@ export default async function UserProfilePage({
         )}
 
         {/* Dietary restrictions */}
-        {profile.dietary_public && profile.dietary_restrictions && profile.dietary_restrictions.length > 0 && (
+        {dietaryRestrictions.length > 0 && (
           <section className="bg-white border border-black/8 rounded-2xl p-5">
             <h3 className="text-xs font-bold text-ink-muted uppercase tracking-widest mb-3">Dietary needs</h3>
             <div className="flex flex-wrap gap-2">
-              {profile.dietary_restrictions.map((d) => (
+              {dietaryRestrictions.map((d) => (
                 <span key={d} className="flex items-center gap-1.5 px-3 py-1.5 bg-black/5 rounded-full text-sm text-ink font-medium">
                   {DIETARY_EMOJI[d] && <span>{DIETARY_EMOJI[d]}</span>}
                   <span>{d}</span>

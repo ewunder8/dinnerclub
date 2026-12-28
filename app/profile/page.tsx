@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import ProfileForm from "./ProfileForm";
 import SignOutButton from "./SignOutButton";
@@ -10,7 +11,8 @@ export default async function ProfilePage() {
 
   if (!authUser) redirect("/auth/login");
 
-  const { data: profile } = await supabase
+  // Admin client: dietary and email settings aren't readable from user sessions
+  const { data: profile } = await createAdminClient()
     .from("users")
     .select("*")
     .eq("id", authUser.id)

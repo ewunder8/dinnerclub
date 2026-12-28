@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getClubDietaryNeeds } from "@/lib/dietary";
 import { notFound, redirect } from "next/navigation";
 import NavUser from "@/components/NavUser";
 import {
@@ -142,10 +143,11 @@ export default async function DinnerPage({
         { data: rawCohosts },
         { data: creatorProfile },
         { data: rawComments },
+        dietaryRestrictions,
       ] = await Promise.all([
         supabase.from("availability_poll_dates").select("*").eq("poll_id", availPoll.id).order("proposed_date"),
         supabase.from("availability_responses").select("*").eq("poll_id", availPoll.id),
-        supabase.from("club_members").select("user_id, users ( name, email, avatar_url, dietary_restrictions, dietary_public )").eq("club_id", params.id),
+        supabase.from("club_members").select("user_id, users ( name, email, avatar_url )").eq("club_id", params.id),
         supabase.from("club_members").select("*", { count: "exact", head: true }).eq("club_id", params.id),
         supabase.from("poll_options").select("*").eq("dinner_id", params.dinnerId).is("removed_at", null),
         supabase.from("votes").select("*").eq("dinner_id", params.dinnerId),
@@ -158,6 +160,7 @@ export default async function DinnerPage({
           ? supabase.from("users").select("name, email, avatar_url").eq("id", dinner.created_by).single()
           : Promise.resolve({ data: null }),
         supabase.from("dinner_comments").select("id, user_id, body, created_at, users ( name, email )").eq("dinner_id", params.dinnerId).order("created_at", { ascending: true }),
+        getClubDietaryNeeds(params.id),
       ]);
 
       // Build restaurant map for poll options
@@ -205,16 +208,6 @@ export default async function DinnerPage({
           .single();
         winnerRestaurant = (wr as RestaurantCache) ?? null;
       }
-
-      // Aggregate public dietary restrictions across club members
-      const dietarySet = new Set<string>();
-      for (const m of clubMembers ?? []) {
-        const u = (m as any).users;
-        if (u?.dietary_public && Array.isArray(u.dietary_restrictions)) {
-          for (const r of u.dietary_restrictions) dietarySet.add(r);
-        }
-      }
-      const dietaryRestrictions = Array.from(dietarySet);
 
       const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
@@ -687,7 +680,7 @@ export default async function DinnerPage({
   }
 
   // ── Default: poll view ───────────────────────────────────────
-  const [{ count: memberCount }, { data: rawOptions }, { data: rawVotes }, { data: memberProfiles }, { data: rawWishlist }, { data: clubData }] =
+  const [{ count: memberCount }, { data: rawOptions }, { data: rawVotes }, { data: memberProfiles }, { data: rawWishlist }, { data: clubData }, dietaryRestrictions] =
     await Promise.all([
       supabase
         .from("club_members")
@@ -704,7 +697,7 @@ export default async function DinnerPage({
         .eq("dinner_id", params.dinnerId),
       supabase
         .from("club_members")
-        .select("user_id, users ( name, email, dietary_restrictions, dietary_public )")
+        .select("user_id, users ( name, email )")
         .eq("club_id", params.id),
       supabase
         .from("club_wishlist")
@@ -715,17 +708,8 @@ export default async function DinnerPage({
         .select("city")
         .eq("id", params.id)
         .single(),
+      getClubDietaryNeeds(params.id),
     ]);
-
-  // Aggregate public dietary restrictions across all members
-  const dietarySet = new Set<string>();
-  for (const m of memberProfiles ?? []) {
-    const u = (m as any).users;
-    if (u?.dietary_public && Array.isArray(u.dietary_restrictions)) {
-      for (const r of u.dietary_restrictions) dietarySet.add(r);
-    }
-  }
-  const dietaryRestrictions = Array.from(dietarySet);
 
   // Vote status — who has/hasn't voted
   const voterIds = new Set((rawVotes ?? []).map((v) => v.user_id));
