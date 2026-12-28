@@ -7,6 +7,7 @@ import {
   sendSeatRequestReceived,
   sendSeatRequestResponse,
 } from "@/lib/email";
+import { runInBackground } from "@/lib/background";
 import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 import { formatInZone, validTimeZone } from "@/lib/timezone";
 
@@ -53,7 +54,7 @@ export async function postOpenSeat({
   if (insertError) return { error: "Failed to post. Try again." };
 
   // Send notifications to club members (fire-and-forget)
-  sendOpenSeatNotifications({ clubId, posterId: user.id, restaurantName, reservationDatetime, timezone, note });
+  runInBackground(sendOpenSeatNotifications({ clubId, posterId: user.id, restaurantName, reservationDatetime, timezone, note }));
 
   return {};
 }
@@ -121,7 +122,7 @@ export async function requestSeat({
   if (insertError) return { error: "Couldn't send request." };
 
   // Notify seat poster (fire-and-forget)
-  sendRequestReceivedNotification({ seatId, requesterId: user.id });
+  runInBackground(sendRequestReceivedNotification({ seatId, requesterId: user.id }));
 
   return {};
 }
@@ -197,7 +198,7 @@ export async function respondToSeatRequest({
   }
 
   // Notify requester (fire-and-forget)
-  sendRequestResponseNotification({ requestId, confirmed: newStatus === "confirmed" });
+  runInBackground(sendRequestResponseNotification({ requestId, confirmed: newStatus === "confirmed" }));
 
   return {};
 }

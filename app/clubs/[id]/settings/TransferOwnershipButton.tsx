@@ -32,6 +32,7 @@ export default function TransferOwnershipButton({
     try {
       await transferOwnership(clubId, selectedUserId);
       router.push(`/clubs/${clubId}`);
+      router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Transfer failed. Try again.");
       setLoading(false);

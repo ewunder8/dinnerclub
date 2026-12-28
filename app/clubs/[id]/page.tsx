@@ -424,7 +424,7 @@ export default async function ClubPage(props: {
                 </div>
                 {m.users.id === user.id ? (
                   <span className="text-xs text-ink-muted bg-black/5 px-2 py-1 rounded-full">You</span>
-                ) : isOwner ? (
+                ) : isOwner && m.users.id !== club.owner_id ? (
                   <div className="flex items-center gap-2">
                     <CoOwnerButton
                       clubId={params.id}

@@ -3,22 +3,15 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { saveRestaurant } from "@/lib/restaurant-cache";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
+import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { FOOD_EMOJIS } from "@/lib/emojis";
 import ShareActions from "@/components/ShareActions";
 import { generateInviteToken, getInviteExpiry } from "@/lib/utils";
 import { browserTimeZone } from "@/lib/timezone";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type Restaurant = {
-  place_id: string;
-  name: string;
-  address: string | null;
-  price_level: number | null;
-  rating: number | null;
-};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -151,10 +144,9 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
   const [calMonth, setCalMonth] = useState(now.getMonth() + 1);
 
   // Step 2 state
-  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<PlaceSearchResult | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Restaurant[]>([]);
-  const [searching, setSearching] = useState(false);
+  const { results: searchResults, searching, error: searchError } = useRestaurantSearch(searchQuery, userCity);
   const [beliUrl, setBeliUrl] = useState("");
 
   // Step 3 state (post-create)
@@ -174,26 +166,9 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
 
   // ── Restaurant search ──────────────────────────────────────────
 
-  useEffect(() => {
-    if (!searchQuery.trim()) { setSearchResults([]); return; }
-    const t = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const params = new URLSearchParams({ q: searchQuery });
-        if (userCity) params.set("city", userCity);
-        const res = await fetch(`/api/places/search?${params}`);
-        const json = await res.json();
-        setSearchResults(json.places ?? []);
-      } catch { /* non-fatal */ }
-      finally { setSearching(false); }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
-
-  function selectRestaurant(r: Restaurant) {
+  function selectRestaurant(r: PlaceSearchResult) {
     setSelectedRestaurant(r);
     setSearchQuery("");
-    setSearchResults([]);
   }
 
   // ── Submit ─────────────────────────────────────────────────────
@@ -214,28 +189,8 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
     const [y, m] = selectedDate.split("-").map(Number);
     const autoTitle = dinnerName.trim() || `Dinner · ${new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`;
 
-    // 1. Ensure restaurant is in cache (ignoreDuplicates = no-op if already there)
-    await supabase.from("restaurant_cache").upsert(
-      {
-        place_id: selectedRestaurant.place_id,
-        name: selectedRestaurant.name,
-        address: selectedRestaurant.address,
-        lat: null, lng: null, phone: null, website: null,
-        price_level: selectedRestaurant.price_level,
-        rating: selectedRestaurant.rating,
-        reservation_url: null, reservation_platform: null,
-        photo_urls: null, hours: null, beli_url: null,
-        types: null, cached_at: new Date().toISOString(),
-      },
-      { onConflict: "place_id", ignoreDuplicates: true }
-    );
-
-    // Update Beli URL separately (upsert above is a no-op if row exists)
-    if (beliUrl.trim()) {
-      await supabase.from("restaurant_cache")
-        .update({ beli_url: beliUrl.trim() })
-        .eq("place_id", selectedRestaurant.place_id);
-    }
+    // 1. Ensure restaurant is in cache
+    await saveRestaurant(supabase, selectedRestaurant, beliUrl.trim());
 
     // 2. Create the dinner row
     const { data: dinner, error: dinnerError } = await supabase
@@ -462,6 +417,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
               </div>
             )}
           </div>
+          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
 
           {/* Beli URL — optional, shown after restaurant selected */}
           {selectedRestaurant && (

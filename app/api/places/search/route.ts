@@ -3,13 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/rate-limit";
 
-const PRICE_MAP: Record<string, number> = {
-  PRICE_LEVEL_INEXPENSIVE:   1,
-  PRICE_LEVEL_MODERATE:      2,
-  PRICE_LEVEL_EXPENSIVE:     3,
-  PRICE_LEVEL_VERY_EXPENSIVE: 4,
-};
-
 // Module-level cache: city name → {lat, lng}
 const cityCoordCache = new Map<string, { lat: number; lng: number }>();
 
@@ -38,8 +31,6 @@ export type PlaceSearchResult = {
   address: string | null;
   lat: number | null;
   lng: number | null;
-  price_level: number | null;
-  rating: number | null;
   types: string[] | null;
 };
 
@@ -71,8 +62,6 @@ export async function GET(req: NextRequest) {
       address:     p.formattedAddress ?? null,
       lat:         p.location?.latitude ?? null,
       lng:         p.location?.longitude ?? null,
-      price_level: p.priceLevel ? (PRICE_MAP[p.priceLevel] ?? null) : null,
-      rating:      p.rating ?? null,
       types:       p.types ?? null,
     }));
 

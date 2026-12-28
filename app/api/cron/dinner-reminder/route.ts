@@ -105,10 +105,7 @@ export async function GET(request: Request) {
 
       for (const result of results) {
         if (result.status === "fulfilled") sent++;
-        else {
-          failed++;
-          console.error("Dinner reminder: email failed", result.reason);
-        }
+        else failed++;
       }
     })
   );

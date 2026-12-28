@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
+import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
@@ -39,12 +41,6 @@ type Props = {
   openSeats: OpenSeat[];
 };
 
-type SearchResult = {
-  place_id: string;
-  name: string;
-  address: string | null;
-};
-
 function timeAgo(ts: string): string {
   const secs = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
   if (secs < 60) return "just now";
@@ -74,49 +70,23 @@ function PostForm({ clubId, clubCity, onPosted }: { clubId: string; clubCity: st
   const today = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
 
   const [restaurantName, setRestaurantName] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [selectedPlace, setSelectedPlace] = useState<SearchResult | null>(null);
+  const [selectedPlace, setSelectedPlace] = useState<PlaceSearchResult | null>(null);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [seats, setSeats] = useState(1);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { results: searchResults, searching, error: searchError } = useRestaurantSearch(selectedPlace ? "" : restaurantName, clubCity);
 
-  useEffect(() => {
-    if (selectedPlace) return;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (restaurantName.trim().length < 2) { setSearchResults([]); return; }
-
-    debounceRef.current = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const cityParam = clubCity ? `&city=${encodeURIComponent(clubCity)}` : "";
-        const res = await fetch(`/api/places/search?q=${encodeURIComponent(restaurantName.trim())}${cityParam}`);
-        const data = await res.json();
-        setSearchResults(data.places ?? []);
-      } catch {
-        setSearchResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 400);
-
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [restaurantName, selectedPlace, clubCity]);
-
-  const handleSelectPlace = (place: SearchResult) => {
+  const handleSelectPlace = (place: PlaceSearchResult) => {
     setSelectedPlace(place);
     setRestaurantName(place.name);
-    setSearchResults([]);
   };
 
   const handleClearPlace = () => {
     setSelectedPlace(null);
     setRestaurantName("");
-    setSearchResults([]);
   };
 
   const handleSubmit = async () => {
@@ -191,6 +161,7 @@ function PostForm({ clubId, clubCity, onPosted }: { clubId: string; clubCity: st
           </div>
         )}
       </div>
+      {searchError && <p className="text-ink-muted text-sm">{searchError} You can still type the name yourself.</p>}
 
       <div className="flex gap-2">
         <input

@@ -126,6 +126,11 @@ export async function updateMemberRole(clubId: string, targetUserId: string, new
   if (targetUserId === user.id) throw new Error("Cannot change your own role");
 
   const admin = createAdminClient();
+
+  // Co-owners can manage each other, but not the main owner
+  const { data: club } = await admin.from("clubs").select("owner_id").eq("id", clubId).single();
+  if (!club || club.owner_id === targetUserId) throw new Error("Cannot change the main owner's role");
+
   const { error } = await admin
     .from("club_members")
     .update({ role: newRole })

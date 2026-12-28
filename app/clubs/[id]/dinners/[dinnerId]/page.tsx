@@ -115,9 +115,14 @@ export default async function DinnerPage(props: {
     .maybeSingle();
   const isCreator = isOriginalCreator || !!cohostRow;
 
+  // Same rules as the cancelDinner action
+  const canCancel = isOwner || isOriginalCreator;
+
+  const isOver = dinner.status === "cancelled" || dinner.status === "completed";
   const inPlanningFlow =
-    (planningStage === "date_voting" || planningStage === "restaurant_voting") ||
-    (planningStage === "winner" && dinner.status !== "completed" && !(dinner.status === "confirmed" && dinner.reservation_datetime));
+    !isOver &&
+    ((planningStage === "date_voting" || planningStage === "restaurant_voting") ||
+      (planningStage === "winner" && !(dinner.status === "confirmed" && dinner.reservation_datetime)));
 
   if (inPlanningFlow) {
     // Fetch availability poll linked to this dinner
@@ -269,6 +274,11 @@ export default async function DinnerPage(props: {
               eligibleCohostMembers={eligibleCohostMembers}
               comments={planningComments}
             />
+            {canCancel && (
+              <div className="flex justify-end mt-5">
+                <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />
+              </div>
+            )}
           </div>
         </main>
       );
@@ -342,10 +352,10 @@ export default async function DinnerPage(props: {
             plusOnesMax={(dinner as any).plus_ones_max ?? null}
           />
           <DinnerComments dinnerId={params.dinnerId} userId={user.id} comments={comments} />
-          {isOwner && (
+          {(isCreator || canCancel) && (
             <div className="flex items-center justify-end gap-4">
-              <MarkCompletedButton dinnerId={params.dinnerId} clubId={params.id} />
-              <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />
+              {isCreator && <MarkCompletedButton dinnerId={params.dinnerId} />}
+              {canCancel && <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />}
             </div>
           )}
         </div>
@@ -541,7 +551,7 @@ export default async function DinnerPage(props: {
             dinnerStatus="seeking_reservation"
           />
 
-          {isOwner && (
+          {canCancel && (
             <div className="flex justify-end">
               <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />
             </div>
@@ -667,7 +677,7 @@ export default async function DinnerPage(props: {
             topOptions={waitlistTopOptions}
             dinnerStatus="waitlisted"
           />
-          {isOwner && (
+          {canCancel && (
             <div className="flex justify-end">
               <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />
             </div>

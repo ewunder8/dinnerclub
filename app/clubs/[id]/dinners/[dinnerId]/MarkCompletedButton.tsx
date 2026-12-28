@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { markCompleted } from "./actions";
+import { toast } from "sonner";
 
-export default function MarkCompletedButton({ dinnerId, clubId }: { dinnerId: string; clubId: string }) {
+export default function MarkCompletedButton({ dinnerId }: { dinnerId: string }) {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -15,6 +16,7 @@ export default function MarkCompletedButton({ dinnerId, clubId }: { dinnerId: st
       await markCompleted({ dinnerId });
       router.refresh();
     } catch {
+      toast.error("Couldn't mark this dinner as completed. Try again.");
       setLoading(false);
     }
   };

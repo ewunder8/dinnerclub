@@ -21,6 +21,9 @@ async function send(to: string, subject: string, html: string, retries = 4): Pro
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ from: FROM, to, subject, html }),
+  }).catch((error) => {
+    console.error("Email failed: couldn't reach Resend", error);
+    throw error;
   });
 
   // Resend allows a limited number of requests per second, so a big group can hit the cap
@@ -32,6 +35,8 @@ async function send(to: string, subject: string, html: string, retries = 4): Pro
 
   if (!res.ok) {
     const body = await res.text();
+    // Callers use allSettled, so log here or the failure is never seen
+    console.error(`Email failed: Resend ${res.status}: ${body}`);
     throw new Error(`Resend error ${res.status}: ${body}`);
   }
 
