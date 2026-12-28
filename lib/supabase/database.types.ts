@@ -40,9 +40,14 @@ export type Database = {
           vibe: string | null;
           frequency: string | null;
           owner_id: string;
+          members_can_invite: boolean;
+          open_seats_enabled: boolean;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["clubs"]["Row"], "id" | "created_at">;
+        Insert: Omit<Database["public"]["Tables"]["clubs"]["Row"], "id" | "created_at" | "members_can_invite" | "open_seats_enabled"> & {
+          members_can_invite?: boolean;
+          open_seats_enabled?: boolean;
+        };
         Update: Partial<Database["public"]["Tables"]["clubs"]["Insert"]>;
         Relationships: [
           {

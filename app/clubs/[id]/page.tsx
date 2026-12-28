@@ -1,3 +1,4 @@
+import { getClubInvite } from "@/lib/club-invite";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { extractCuisineFromTypes } from "@/lib/places";
@@ -170,30 +171,7 @@ export default async function ClubPage(props: {
   // Owners can always invite; members only when the club allows it (also enforced by RLS)
   const canInvite = isOwner || (club as any).members_can_invite;
 
-  // Fetch active, non-expired invite link — auto-generate one if none exists
-  let { data: invite } = await supabase
-    .from("invite_links")
-    .select("token, expires_at")
-    .eq("club_id", params.id)
-    .eq("status", "active")
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!invite && canInvite) {
-    const { generateInviteToken, getInviteExpiry } = await import("@/lib/utils");
-    const token = generateInviteToken();
-    const expiresAt = getInviteExpiry().toISOString();
-    await supabase.from("invite_links").insert({
-      club_id: params.id,
-      created_by: user.id,
-      token,
-      expires_at: expiresAt,
-      status: "active",
-    });
-    invite = { token, expires_at: expiresAt };
-  }
+  const invite = await getClubInvite(supabase, { clubId: params.id, userId: user.id, canInvite });
 
   const members = club.club_members as {
     id: string;

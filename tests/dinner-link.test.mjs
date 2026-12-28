@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dinnerLinkState, hostFirstName, dinnerLinkPath, joinCompletePath } from "../lib/dinner-link.ts";
+import { inviteNeedsRenewal, dinnerLinkState, hostFirstName, dinnerLinkPath, joinCompletePath } from "../lib/dinner-link.ts";
 
 const now = new Date("2027-01-05T18:00:00Z");
 const invite = { club_id: "A", status: "active", expires_at: "2027-01-20T00:00:00Z" };
@@ -49,4 +49,9 @@ test("paths", () => {
   assert.equal(dinnerLinkPath("abc", "D1"), "/join/abc/D1");
   assert.equal(joinCompletePath("abc", "D1"), "/join/abc/complete?dinner=D1");
   assert.equal(dinnerLinkPath("abc", "../x?y"), "/join/abc/..%2Fx%3Fy");
+});
+
+test("an invite with under 7 days left is renewed before sharing", () => {
+  assert.equal(inviteNeedsRenewal("2027-01-12T17:59:00Z", now), true);
+  assert.equal(inviteNeedsRenewal("2027-01-12T18:01:00Z", now), false);
 });

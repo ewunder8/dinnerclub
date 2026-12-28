@@ -31,6 +31,7 @@ import DinnerPlanningView from "./DinnerPlanningView";
 import CoHostManager from "./CoHostManager";
 import LocalDate from "@/components/LocalDate";
 import LinkProblem from "@/components/LinkProblem";
+import { clubDinnerShareUrl, getClubInvite } from "@/lib/club-invite";
 import { loginPath } from "@/lib/return-path";
 import { formatTargetDay } from "@/lib/timezone";
 
@@ -75,7 +76,7 @@ export default async function DinnerPage(props: {
   const [{ data: membership }, { data: profile }] = await Promise.all([
     supabase
       .from("club_members")
-      .select("role, clubs ( name )")
+      .select("role, clubs ( name, members_can_invite )")
       .eq("club_id", params.id)
       .eq("user_id", user.id)
       .single(),
@@ -97,6 +98,13 @@ export default async function DinnerPage(props: {
   }
 
   const isOwner = membership.role === "owner";
+
+  // Friends outside the club can join from this link, when this person may invite them
+  const getShareUrl = async () => {
+    const canInvite = isOwner || !!membership.clubs?.members_can_invite;
+    const invite = await getClubInvite(supabase, { clubId: params.id, userId: user.id, canInvite });
+    return clubDinnerShareUrl({ clubId: params.id, dinnerId: params.dinnerId, token: invite?.token ?? null });
+  };
 
   // Fetch dinner
   const { data: dinner } = await supabase
@@ -281,6 +289,7 @@ export default async function DinnerPage(props: {
               wishlistForPoll={wishlistForPoll}
               dietaryRestrictions={dietaryRestrictions}
               appUrl={appUrl}
+              inviteUrl={await getShareUrl()}
               hosts={hosts}
               cohosts={cohostList}
               eligibleCohostMembers={eligibleCohostMembers}
@@ -356,7 +365,7 @@ export default async function DinnerPage(props: {
             rsvps={rsvps}
             userId={user.id}
             clubName={club?.name ?? ""}
-            shareUrl={`${process.env.NEXT_PUBLIC_APP_URL ?? ""}/clubs/${params.id}/dinners/${params.dinnerId}`}
+            shareUrl={await getShareUrl()}
             reservedByName={booker ? (booker.name || booker.email?.split("@")[0]) : null}
             hosts={confirmedHosts}
             isCreator={isCreator}
@@ -910,7 +919,7 @@ export default async function DinnerPage(props: {
           <div className="p-5">
             <ShareActions
               message={`Hey! Vote on where we eat for ${dinner.title ?? "our next dinner"} 🍽`}
-              url={`${process.env.NEXT_PUBLIC_APP_URL ?? ""}/clubs/${params.id}/dinners/${params.dinnerId}`}
+              url={await getShareUrl()}
             />
           </div>
         </section>

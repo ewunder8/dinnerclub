@@ -9,6 +9,7 @@ import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { cn } from "@/lib/utils";
 import { Search, Check, X } from "lucide-react";
 import ShareActions from "@/components/ShareActions";
+import { dinnerLinkPath } from "@/lib/dinner-link";
 import { notifyDinnerPollCreated } from "./actions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -27,6 +28,8 @@ type Props = {
   clubEmoji?: string | null;
   clubCity?: string | null;
   clubMembers?: ClubMember[];
+  /** Club invite, so the shared link also lets friends join. Null if this person can't invite. */
+  inviteToken?: string | null;
 };
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
@@ -208,7 +211,7 @@ function Nav({ onBack }: { onBack?: () => void }) {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity, clubMembers = [] }: Props) {
+export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity, clubMembers = [], inviteToken = null }: Props) {
   const router = useRouter();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -669,6 +672,9 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
 
   // ── Step 3: Review → Create → Share ───────────────────────────
 
+  const dinnerPath = clubId ? `/clubs/${clubId}/dinners/${createdDinnerId}` : `/dinners/${createdDinnerId}`;
+  const sharePath = clubId && inviteToken && createdDinnerId ? dinnerLinkPath(inviteToken, createdDinnerId) : dinnerPath;
+
   return (
     <main className="min-h-screen bg-snow">
       <Nav onBack={createdDinnerId ? undefined : () => setStep(2)} />
@@ -802,14 +808,14 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
               <div className="p-5">
                 <ShareActions
                   message={clubId ? `Hey! Vote on dates for our next dinner 🍽` : `Planning a dinner — vote on where we should eat! 🍽`}
-                  url={`${process.env.NEXT_PUBLIC_APP_URL ?? (typeof window !== "undefined" ? window.location.origin : "")}${clubId ? `/clubs/${clubId}/dinners/${createdDinnerId}` : `/dinners/${createdDinnerId}`}`}
+                  url={`${process.env.NEXT_PUBLIC_APP_URL ?? (typeof window !== "undefined" ? window.location.origin : "")}${sharePath}`}
                 />
               </div>
             </section>
 
             <button
               type="button"
-              onClick={() => router.push(clubId ? `/clubs/${clubId}/dinners/${createdDinnerId}` : `/dinners/${createdDinnerId}`)}
+              onClick={() => router.push(dinnerPath)}
               className="w-full mt-3 bg-slate text-white font-bold py-4 rounded-xl hover:bg-slate-light transition-colors"
             >
               View dinner →

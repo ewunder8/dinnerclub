@@ -54,3 +54,8 @@ export function dinnerLinkPath(token: string, dinnerId: string): string {
 export function joinCompletePath(token: string, dinnerId: string): string {
   return `/join/${encodeURIComponent(token)}/complete?dinner=${encodeURIComponent(dinnerId)}`;
 }
+
+/** Links get opened days after they're sent, so don't share one that's about to expire. */
+export function inviteNeedsRenewal(expiresAt: string, now: Date): boolean {
+  return new Date(expiresAt).getTime() - now.getTime() < 7 * DAY_MS;
+}
