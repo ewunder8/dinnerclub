@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
+import { loginPath } from "@/lib/return-path";
 
 // This page is what people see when they click an invite link
 // foodclub.app/join/abc123
@@ -91,7 +92,7 @@ export default async function JoinPage(props: {
         {/* Card body */}
         <div className="p-8">
           <a
-            href={`/auth/login?signup=1&next=/join/${params.token}/complete`}
+            href={loginPath(`/join/${params.token}/complete`, { signup: true })}
             className="block w-full bg-slate text-white text-center font-bold py-4 rounded-xl hover:bg-slate-light transition-colors mb-3"
           >
             Join {club?.name} →

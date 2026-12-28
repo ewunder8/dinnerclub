@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { safeReturnPath } from "@/lib/return-path";
 
 // Supabase redirects here after Google/Apple OAuth
 // We exchange the code for a session then redirect the user
@@ -11,10 +12,7 @@ export async function GET(request: Request) {
   const cookieHeader = request.headers.get("cookie") ?? "";
   const cookieMatch = cookieHeader.split(";").find((c) => c.trim().startsWith("dc_return_to="));
   const cookieNext = cookieMatch ? decodeURIComponent(cookieMatch.trim().slice("dc_return_to=".length)) : null;
-  const rawNext = searchParams.get("next") ?? cookieNext ?? "/dashboard";
-  // Open-redirect guard: only allow same-origin relative paths
-  // (rejects "//evil.com", "/\evil.com", "https://evil.com", "@evil.com", etc.)
-  const next = /^\/(?![/\\])/.test(rawNext) ? rawNext : "/dashboard";
+  const next = safeReturnPath(searchParams.get("next") ?? cookieNext);
 
   if (code) {
     const supabase = await createClient();

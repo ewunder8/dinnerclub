@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeReturnPath } from "@/lib/return-path";
 
 function LoginForm() {
   const supabase = createClient();
@@ -16,7 +17,7 @@ function LoginForm() {
   const [resetSent, setResetSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showEmail, setShowEmail] = useState(false);
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = safeReturnPath(searchParams.get("next"));
 
   const urlError = searchParams.get("error");
   const ERROR_MESSAGES: Record<string, string> = {

@@ -2,10 +2,11 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { safeReturnPath } from "@/lib/return-path";
 
 function ConfirmedContent() {
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/onboarding";
+  const next = safeReturnPath(searchParams.get("next"), "/onboarding");
 
   return (
     <main className="min-h-screen bg-snow flex items-center justify-center p-6">

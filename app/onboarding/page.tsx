@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { safeReturnPath } from "@/lib/return-path";
 import OnboardingForm from "./OnboardingForm";
 
 export default async function OnboardingPage(props: {
@@ -11,7 +12,7 @@ export default async function OnboardingPage(props: {
 
   if (!user) redirect("/auth/login");
 
-  const next = searchParams.next ?? "/dashboard";
+  const next = safeReturnPath(searchParams.next);
 
   // If they already have a profile with a name, skip onboarding
   const { data: profile } = await supabase

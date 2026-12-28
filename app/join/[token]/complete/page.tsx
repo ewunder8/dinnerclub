@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { isInviteExpired } from "@/lib/utils";
 import { joinClubFromInvite } from "@/lib/join-club";
+import { loginPath } from "@/lib/return-path";
 
 // Called after login/signup when joining via invite link.
 // Adds the user to the club and redirects to the club page.
@@ -13,7 +14,7 @@ export default async function JoinCompletePage(props: {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/auth/login?next=/join/${params.token}/complete`);
+  if (!user) redirect(loginPath(`/join/${params.token}/complete`));
 
   // Admin client: RLS hides invites from non-members and blocks direct joins,
   // so the token is validated here before anyone is added.

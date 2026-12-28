@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { safeReturnPath } from "@/lib/return-path";
 
 // Landing point after implicit-flow OAuth (tokens processed client-side).
 // Session is already in cookies — just do the onboarding check and redirect.
@@ -12,7 +13,7 @@ export default async function SessionCheckPage(props: {
 
   if (!user) redirect("/auth/login?error=auth_failed");
 
-  const next = searchParams.next ?? "/dashboard";
+  const next = safeReturnPath(searchParams.next);
 
   const { data: profile } = await supabase
     .from("users")
