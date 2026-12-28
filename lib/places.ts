@@ -169,24 +169,37 @@ export async function getPlaceDetails(placeId: string): Promise<RestaurantCache 
   if (!response.ok) return cached || null;
 
   const place = await response.json();
-  const normalized = normalizePlaceData(place);
-  const withCachedAt: RestaurantCache = { ...normalized, cached_at: new Date().toISOString() };
 
-  // Upsert into cache
-  await supabase
+  // Leave out anything Google didn't supply, so a refresh never blanks saved
+  // details or the user-entered beli_url. Keyed by the id we asked for: Google
+  // can answer with a newer one.
+  const details = Object.fromEntries(
+    Object.entries(normalizePlaceData(place)).filter(([, value]) => value !== null && value !== "")
+  ) as Partial<RestaurantCache>;
+
+  const { data: saved, error } = await supabase
     .from("restaurant_cache")
-    .upsert(withCachedAt);
+    .upsert({
+      ...details,
+      place_id: placeId,
+      name: details.name ?? cached?.name ?? "",
+      cached_at: new Date().toISOString(),
+    })
+    .select()
+    .single();
 
-  return withCachedAt;
+  if (error) console.error("restaurant_cache save failed:", error.message);
+
+  return saved ?? cached ?? null;
 }
 
-// Normalize Google Places API response to our schema
-function normalizePlaceData(place: Record<string, unknown>): Omit<RestaurantCache, "cached_at"> {
+// Normalize Google Places API response to our schema.
+// Only the columns Google supplies — the rest are never overwritten.
+function normalizePlaceData(place: Record<string, unknown>) {
   const location = place.location as { latitude: number; longitude: number } | undefined;
   const displayName = place.displayName as { text: string } | undefined;
 
   return {
-    place_id: place.id as string,
     name: displayName?.text || "",
     address: place.formattedAddress as string || null,
     lat: location?.latitude || null,
@@ -195,11 +208,7 @@ function normalizePlaceData(place: Record<string, unknown>): Omit<RestaurantCach
     website: place.websiteUri as string || null,
     price_level: parsePriceLevel(place.priceLevel as string),
     rating: place.rating as number || null,
-    reservation_url: null, // populated separately from Place Details reservable field
-    reservation_platform: null,
-    photo_urls: null, // Google photo refs need separate handling
     hours: (place.currentOpeningHours as Json) ?? null,
-    beli_url: null,
     types: (place.types as string[]) ?? null,
   };
 }

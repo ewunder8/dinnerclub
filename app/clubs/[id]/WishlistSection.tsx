@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { saveRestaurant } from "@/lib/restaurant-cache";
 import { toast } from "sonner";
 import type { PlaceSearchResult } from "@/app/api/places/search/route";
 
@@ -69,18 +70,7 @@ function AddForm({ clubId, clubCity, onAdded }: { clubId: string; clubCity?: str
     setError(null);
     const supabase = createClient();
 
-    await supabase.from("restaurant_cache").upsert({
-      place_id: selected.place_id,
-      name: selected.name,
-      address: selected.address,
-      lat: selected.lat,
-      lng: selected.lng,
-      price_level: selected.price_level,
-      rating: selected.rating,
-      phone: null, website: null, reservation_url: null,
-      reservation_platform: null, photo_urls: null, hours: null,
-      beli_url: null, types: null, cached_at: new Date().toISOString(),
-    });
+    await saveRestaurant(supabase, selected);
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setError("Not authenticated."); setSubmitting(false); return; }
