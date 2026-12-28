@@ -3,18 +3,28 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { isInviteExpired } from "@/lib/utils";
 import { joinClubFromInvite } from "@/lib/join-club";
+import { dinnerLinkPath, joinCompletePath } from "@/lib/dinner-link";
 import { loginPath } from "@/lib/return-path";
 
 // Called after login/signup when joining via invite link.
-// Adds the user to the club and redirects to the club page.
+// Adds the user to the club and redirects to the club page, or with ?dinner= to that dinner.
 export default async function JoinCompletePage(props: {
   params: Promise<{ token: string }>;
+  searchParams: Promise<{ dinner?: string | string[] }>;
 }) {
-  const params = await props.params;
+  const [params, { dinner }] = await Promise.all([props.params, props.searchParams]);
+
+  // The dinner link checks who's asking and sends members on to the dinner,
+  // or explains what's wrong, so everything about the dinner is left to it.
+  const dinnerLink = typeof dinner === "string" ? dinnerLinkPath(params.token, dinner) : null;
+  const thisPage = typeof dinner === "string"
+    ? joinCompletePath(params.token, dinner)
+    : `/join/${params.token}/complete`;
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect(loginPath(`/join/${params.token}/complete`));
+  if (!user) redirect(loginPath(thisPage));
 
   // Admin client: RLS hides invites from non-members and blocks direct joins,
   // so the token is validated here before anyone is added.
@@ -28,7 +38,7 @@ export default async function JoinCompletePage(props: {
     .single();
 
   if (!invite || invite.status !== "active" || isInviteExpired(invite.expires_at)) {
-    redirect("/dashboard?error=invite_expired");
+    redirect(dinnerLink ?? "/dashboard?error=invite_expired");
   }
 
   if (!invite.club_id) redirect("/dashboard?error=invalid_invite");
@@ -38,10 +48,10 @@ export default async function JoinCompletePage(props: {
   // yet, and can't be added to a club until they do. Onboarding sends them back here.
   const { data: profile } = await admin.from("users").select("name").eq("id", user.id).maybeSingle();
   if (!profile?.name) {
-    redirect(`/onboarding?next=${encodeURIComponent(`/join/${params.token}/complete`)}`);
+    redirect(`/onboarding?next=${encodeURIComponent(thisPage)}`);
   }
 
   await joinClubFromInvite(admin, { invite, clubId, userId: user.id });
 
-  redirect(`/clubs/${clubId}`);
+  redirect(dinnerLink ?? `/clubs/${clubId}`);
 }
