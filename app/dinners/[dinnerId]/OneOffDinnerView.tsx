@@ -50,6 +50,12 @@ export default function OneOffDinnerView({
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
+  const handleRemoveRsvp = async (targetUserId: string) => {
+    const result = await removeRsvp({ dinnerId: dinner.id, targetUserId });
+    if (result.error) toast.error(result.error);
+    router.refresh();
+  };
+
   const myRsvp = rawRsvps.find((r) => r.user_id === userId);
   const goingRsvps = rawRsvps.filter((r) => r.status === "going");
   const notGoingRsvps = rawRsvps.filter((r) => r.status === "not_going");
@@ -214,7 +220,7 @@ export default function OneOffDinnerView({
                   {isCreator && r.user_id !== userId && (
                     <button
                       type="button"
-                      onClick={async () => { await removeRsvp({ dinnerId: dinner.id, targetUserId: r.user_id }); router.refresh(); }}
+                      onClick={() => handleRemoveRsvp(r.user_id)}
                       className="text-xs text-ink-muted hover:text-red-500 transition-colors ml-1"
                       title="Remove RSVP"
                     >
@@ -236,7 +242,7 @@ export default function OneOffDinnerView({
                   {isCreator && r.user_id !== userId && (
                     <button
                       type="button"
-                      onClick={async () => { await removeRsvp({ dinnerId: dinner.id, targetUserId: r.user_id }); router.refresh(); }}
+                      onClick={() => handleRemoveRsvp(r.user_id)}
                       className="text-xs text-ink-muted hover:text-red-500 transition-colors ml-1"
                       title="Remove RSVP"
                     >

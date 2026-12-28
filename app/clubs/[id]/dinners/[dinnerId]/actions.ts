@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dateOnlyToTimestamp, formatInZone, formatTargetDay, validTimeZone } from "@/lib/timezone";
 import { sendReservationConfirmed, sendVotingOpen, sendRatingPrompt, sendDinnerCancelled, sendDateLocked, sendRestaurantPicked } from "@/lib/email";
+import { runInBackground } from "@/lib/background";
 import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 import type { Dinner } from "@/lib/supabase/database.types";
 
@@ -117,7 +118,7 @@ export async function lockRsvps({ dinnerId }: { dinnerId: string }): Promise<{ e
 
   if (error) return { error: "Failed to lock RSVPs." };
 
-  sendOneOffConfirmedEmails({ dinnerId, dinner });
+  runInBackground(sendOneOffConfirmedEmails({ dinnerId, dinner }));
   return {};
 }
 
@@ -141,7 +142,7 @@ export async function cancelOneOffDinner({ dinnerId }: { dinnerId: string }): Pr
     .eq("id", dinnerId);
 
   if (error) return { error: "Failed to cancel dinner." };
-  sendOneOffCancellationEmails({ dinnerId, dinner });
+  runInBackground(sendOneOffCancellationEmails({ dinnerId, dinner }));
   return {};
 }
 
@@ -169,7 +170,7 @@ export async function markOneOffCompleted({ dinnerId }: { dinnerId: string }): P
 
   if (error) return { error: "Failed to mark dinner as completed." };
 
-  sendOneOffRatingPromptEmails({ dinnerId, dinner });
+  runInBackground(sendOneOffRatingPromptEmails({ dinnerId, dinner }));
   return {};
 }
 
@@ -327,27 +328,18 @@ export async function addDinnerComment({ dinnerId, body }: { dinnerId: string; b
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated." };
 
-  // Access check: creator, cohost, club member, or RSVP guest (one-off)
-  const { data: dinner } = await supabase
+  // Admin client: RLS hides one-off dinners from their guests, so access is checked here.
+  // Same rule as the page: members for club dinners; creator, cohosts and guests for one-offs.
+  const admin = createAdminClient();
+  const { data: dinner } = await admin
     .from("dinners")
     .select("created_by, club_id")
     .eq("id", dinnerId)
     .single();
   if (!dinner) return { error: "Dinner not found." };
 
-  let hasAccess = dinner.created_by === user.id;
-
-  if (!hasAccess) {
-    const { data: cohostRow } = await supabase
-      .from("dinner_cohosts")
-      .select("id")
-      .eq("dinner_id", dinnerId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    hasAccess = !!cohostRow;
-  }
-
-  if (!hasAccess && dinner.club_id) {
+  let hasAccess: boolean;
+  if (dinner.club_id) {
     const { data: membership } = await supabase
       .from("club_members")
       .select("id")
@@ -355,21 +347,21 @@ export async function addDinnerComment({ dinnerId, body }: { dinnerId: string; b
       .eq("user_id", user.id)
       .maybeSingle();
     hasAccess = !!membership;
-  }
-
-  if (!hasAccess) {
-    const { data: rsvp } = await supabase
-      .from("rsvps")
-      .select("id")
-      .eq("dinner_id", dinnerId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    hasAccess = !!rsvp;
+  } else {
+    hasAccess = dinner.created_by === user.id || (await getIsCohost(dinnerId, user.id, supabase));
+    if (!hasAccess) {
+      const { data: rsvp } = await admin
+        .from("rsvps")
+        .select("id")
+        .eq("dinner_id", dinnerId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      hasAccess = !!rsvp;
+    }
   }
 
   if (!hasAccess) return { error: "You don't have access to this dinner." };
 
-  const admin = createAdminClient();
   const { error } = await admin
     .from("dinner_comments")
     .insert({ dinner_id: dinnerId, user_id: user.id, body: body.trim().slice(0, 100) });
@@ -439,10 +431,13 @@ export async function confirmReservation({
 
   const { data: dinner } = await supabase
     .from("dinners")
-    .select("club_id")
+    .select("club_id, status")
     .eq("id", dinnerId)
     .single();
   if (!dinner?.club_id) throw new Error("Dinner not found.");
+  if (dinner.status === "cancelled" || dinner.status === "completed") {
+    throw new Error(`This dinner is already ${dinner.status}.`);
+  }
 
   // Any club member can report the booking they made
   const { data: membership } = await supabase
@@ -470,7 +465,7 @@ export async function confirmReservation({
   if (updateError) throw new Error(updateError.message);
 
   // Fire emails in the background — don't block the response
-  sendConfirmationEmails({ dinnerId, clubId: dinner.club_id, reservationDatetime, timezone, partySize, winningPlaceId });
+  runInBackground(sendConfirmationEmails({ dinnerId, clubId: dinner.club_id, reservationDatetime, timezone, partySize, winningPlaceId }));
 }
 
 async function sendConfirmationEmails({
@@ -554,7 +549,7 @@ export async function openVoting({ dinnerId }: { dinnerId: string }) {
 
   if (updateError) throw new Error(updateError.message);
 
-  sendVotingOpenEmails({ dinnerId, clubId: dinner.club_id });
+  runInBackground(sendVotingOpenEmails({ dinnerId, clubId: dinner.club_id }));
 }
 
 async function sendVotingOpenEmails({ dinnerId, clubId }: { dinnerId: string; clubId: string }) {
@@ -619,7 +614,7 @@ export async function markCompleted({ dinnerId }: { dinnerId: string }) {
   if (updateError) throw new Error(updateError.message);
 
   // TODO: cron — ideally fire rating prompt email 2 hours after dinner, not at mark-completed time
-  sendRatingPromptEmails({ dinnerId, clubId: dinner.club_id });
+  runInBackground(sendRatingPromptEmails({ dinnerId, clubId: dinner.club_id }));
 }
 
 async function sendRatingPromptEmails({ dinnerId, clubId }: { dinnerId: string; clubId: string }) {
@@ -808,7 +803,7 @@ export async function lockDate({
     .update({ status: "closed" })
     .eq("dinner_id", dinnerId);
 
-  sendDateLockedEmails({ dinnerId, clubId, date });
+  runInBackground(sendDateLockedEmails({ dinnerId, clubId, date }));
 
   return {};
 }
@@ -847,7 +842,7 @@ export async function lockRestaurant({
     .eq("id", dinnerId);
   if (error) return { error: "Failed to lock restaurant." };
 
-  sendRestaurantPickedEmails({ dinnerId, clubId, placeId });
+  runInBackground(sendRestaurantPickedEmails({ dinnerId, clubId, placeId }));
 
   return {};
 }
@@ -1006,7 +1001,8 @@ export async function removeRsvp({ dinnerId, targetUserId }: { dinnerId: string;
   const isCohost = await getIsCohost(dinnerId, user.id, supabase);
   if (!isCreator && !isCohost) return { error: "Only the dinner host can remove RSVPs." };
 
-  const { error } = await supabase
+  // RLS has no delete rule for RSVPs, so the host check above is what authorizes this
+  const { error } = await createAdminClient()
     .from("rsvps")
     .delete()
     .eq("dinner_id", dinnerId)
@@ -1078,7 +1074,7 @@ export async function cancelDinner({ dinnerId }: { dinnerId: string }): Promise<
 
   if (updateError) return { error: updateError.message };
 
-  sendCancellationEmails({ dinnerId, clubId: dinner.club_id, dinner });
+  runInBackground(sendCancellationEmails({ dinnerId, clubId: dinner.club_id, dinner }));
   return {};
 }
 

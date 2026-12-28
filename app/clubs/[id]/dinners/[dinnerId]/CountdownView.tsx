@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
@@ -110,6 +111,12 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
     if (result.error) { setRsvpError("Failed to save RSVP. Try again."); setRsvpLoading(false); return; }
     router.refresh();
     setRsvpLoading(false);
+  };
+
+  const handleRemoveRsvp = async (targetUserId: string) => {
+    const result = await removeRsvp({ dinnerId: dinner.id, targetUserId });
+    if (result.error) toast.error(result.error);
+    router.refresh();
   };
 
   const handleSavePlusOnes = useCallback(async () => {
@@ -402,7 +409,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                   {isCreator && r.user_id !== userId && (
                     <button
                       type="button"
-                      onClick={async () => { await removeRsvp({ dinnerId: dinner.id, targetUserId: r.user_id }); router.refresh(); }}
+                      onClick={() => handleRemoveRsvp(r.user_id)}
                       className="ml-auto text-xs text-ink-muted hover:text-red-500 transition-colors"
                       title="Remove RSVP"
                     >

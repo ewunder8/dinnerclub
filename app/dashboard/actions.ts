@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isInviteExpired } from "@/lib/utils";
 import { revalidatePath } from "next/cache";
 import { sendMemberJoined } from "@/lib/email";
+import { runInBackground } from "@/lib/background";
 
 export async function acceptInvite(inviteId: string) {
   const supabase = await createClient();
@@ -55,7 +56,7 @@ export async function acceptInvite(inviteId: string) {
         .update({ used_count: invite.used_count + 1 })
         .eq("id", invite.id);
 
-      sendMemberJoinedNotification({ clubId: invite.club_id, newUserId: user.id });
+      runInBackground(sendMemberJoinedNotification({ clubId: invite.club_id, newUserId: user.id }));
     }
   }
 
@@ -85,7 +86,7 @@ async function sendMemberJoinedNotification({ clubId, newUserId }: { clubId: str
   if (!owner?.email) return;
 
   const clubUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`;
-  sendMemberJoined({
+  await sendMemberJoined({
     to: owner.email,
     memberName: newMember.name ?? "Someone",
     clubName: club.name,
