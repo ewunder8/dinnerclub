@@ -115,7 +115,7 @@ export default async function HomePage() {
               {
                 emoji: "🔒",
                 title: "Invite-only clubs",
-                desc: "Private by default. Share a link to let friends in — no account required to join.",
+                desc: "Private by default. Share a link to let friends in. Joining is free.",
               },
               {
                 emoji: "❤️",
@@ -179,6 +179,10 @@ export default async function HomePage() {
         <p className="text-white/20 text-xs">
           © {new Date().getFullYear()} dinnerclub. Dinner is better together.
         </p>
+        <div className="flex justify-center gap-5 mt-3 text-white/50 text-xs">
+          <a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a>
+          <a href="/terms" className="hover:text-white transition-colors">Terms of Service</a>
+        </div>
       </footer>
 
     </main>
