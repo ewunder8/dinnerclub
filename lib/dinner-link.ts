@@ -1,7 +1,37 @@
 // Rules for the link people share for a club dinner: /join/<invite token>/<dinner id>.
 // No imports, so the tests can load this file directly.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
+type DinnerDates = {
+  status: string;
+  target_date: string | null;
+  reservation_datetime?: string | null;
+  timezone?: string | null;
+};
+
+/** When the dinner is, and the zone to show it in (null means the app's default). */
+export type DinnerNight = { at: string; timeZone: string | null };
+
+/** The booked time if there is one, since a table can end up on another night than the one picked. */
+export function dinnerNight(dinner: DinnerDates): DinnerNight | null {
+  if (dinner.status === "confirmed" && dinner.reservation_datetime) {
+    return { at: dinner.reservation_datetime, timeZone: dinner.timezone ?? null };
+  }
+  // Picked nights are plain days, saved as noon UTC
+  return dinner.target_date ? { at: dinner.target_date, timeZone: "UTC" } : null;
+}
+
+/** Plain days are saved as noon UTC, so a day later the evening is over everywhere in the US. */
+function isDayOver(noonUtc: string, now: Date): boolean {
+  return now.getTime() - new Date(noonUtc).getTime() > DAY_MS;
+}
+
+/** Offered nights ("YYYY-MM-DD") that haven't passed. */
+export function upcomingNights(nights: string[], now: Date): string[] {
+  return nights.filter((night) => !isDayOver(`${night}T12:00:00Z`, now));
+}
 
 export type DinnerLinkState =
   | "member"
@@ -20,7 +50,7 @@ export function dinnerLinkState({
   now,
 }: {
   invite: { club_id: string | null; status: string; expires_at: string } | null;
-  dinner: { club_id: string | null; status: string; target_date: string | null } | null;
+  dinner: ({ club_id: string | null } & DinnerDates) | null;
   /** Of the dinner's own club */
   isMember: boolean;
   now: Date;
@@ -34,9 +64,12 @@ export function dinnerLinkState({
   if (invite.status !== "active" || new Date(invite.expires_at) < now) return "invite_ended";
   if (dinner.status === "cancelled") return "cancelled";
   if (dinner.status === "completed") return "past";
-  if (!dinner.target_date) return "nights_open";
-  // target_date is noon UTC on the night, so a day later the evening is over
-  const isOver = now.getTime() - new Date(dinner.target_date).getTime() > DAY_MS;
+  const night = dinnerNight(dinner);
+  if (!night) return "nights_open";
+  const isBooked = night.at === dinner.reservation_datetime;
+  const isOver = isBooked
+    ? now.getTime() - new Date(night.at).getTime() > 6 * HOUR_MS
+    : isDayOver(night.at, now);
   return isOver ? "past" : "night_locked";
 }
 

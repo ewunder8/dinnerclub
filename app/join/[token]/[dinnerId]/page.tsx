@@ -1,10 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import LinkProblem from "@/components/LinkProblem";
-import { dinnerLinkPath, joinCompletePath } from "@/lib/dinner-link";
+import { dinnerLinkPath, joinCompletePath, type DinnerNight } from "@/lib/dinner-link";
 import { loadDinnerLink, type DinnerPreview } from "@/lib/dinner-link-data";
 import { loginPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
-import { dateOnlyToTimestamp, formatTargetDay } from "@/lib/timezone";
+import { dateOnlyToTimestamp, formatInZone } from "@/lib/timezone";
 
 // The link people share for a club dinner. Members go straight to the dinner.
 // Everyone else sees what's planned, and can join the club from here.
@@ -92,6 +92,11 @@ export default async function DinnerLinkPage(props: {
                 You&apos;ll create a free account or log in. Takes 30 seconds.
               </p>
             )}
+            {logIn && (
+              <a href={logIn.href} className="block text-ink-muted text-sm text-center underline mt-2 py-2 hover:text-ink transition-colors">
+                {logIn.label}
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -99,8 +104,8 @@ export default async function DinnerLinkPage(props: {
   );
 }
 
-function formatNight(day: string): string {
-  return formatTargetDay(day, { weekday: "long", month: "short", day: "numeric" });
+function formatNight({ at, timeZone }: DinnerNight): string {
+  return formatInZone(at, timeZone, { weekday: "long", month: "short", day: "numeric" });
 }
 
 function Night({ preview }: { preview: DinnerPreview }) {
@@ -115,7 +120,7 @@ function Night({ preview }: { preview: DinnerPreview }) {
       <h2 className="text-sm text-ink-muted mb-2">Nights to choose from</h2>
       <ul className="flex flex-col gap-1">
         {preview.nights.map((night) => (
-          <li key={night} className="text-ink font-semibold">{formatNight(dateOnlyToTimestamp(night))}</li>
+          <li key={night} className="text-ink font-semibold">{formatNight({ at: dateOnlyToTimestamp(night), timeZone: "UTC" })}</li>
         ))}
       </ul>
       <p className="text-ink-muted text-sm mt-3">Join to say which ones work for you.</p>

@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { googleMapsUrl, safeBeliUrl } from "@/lib/place-links";
-import { dinnerLinkState, hostFirstName, type DinnerLinkState } from "@/lib/dinner-link";
+import { dinnerLinkState, dinnerNight, hostFirstName, upcomingNights, type DinnerLinkState, type DinnerNight } from "@/lib/dinner-link";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -10,9 +10,10 @@ export type DinnerPreview = {
   clubEmoji: string | null;
   clubCity: string | null;
   hostName: string | null;
-  /** "YYYY-MM-DD", in order */
+  /** Still to come, "YYYY-MM-DD", in order */
   nights: string[];
-  lockedNight: string | null;
+  /** Once it's picked or booked */
+  lockedNight: DinnerNight | null;
   /** Just the winner once there is one */
   places: { id: string; name: string; mapsUrl: string; beliUrl: string | null }[];
   placeDecided: boolean;
@@ -41,18 +42,19 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
     admin.from("invite_links").select("club_id, status, expires_at").eq("token", token).maybeSingle(),
     admin
       .from("dinners")
-      .select("id, club_id, created_by, status, target_date, winning_restaurant_place_id")
+      .select("id, club_id, created_by, status, target_date, reservation_datetime, timezone, winning_restaurant_place_id")
       .eq("id", dinnerId)
       .maybeSingle(),
   ]);
   check(inviteError);
   check(dinnerError);
 
+  const now = new Date();
   const state = dinnerLinkState({
     invite,
     dinner,
     isMember: await isClubMember(admin, dinner?.club_id ?? null, userId),
-    now: new Date(),
+    now,
   });
 
   if (!dinner?.club_id || state === "not_found") {
@@ -88,8 +90,8 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
       clubEmoji: club.emoji,
       clubCity: club.city,
       hostName,
-      nights,
-      lockedNight: dinner.target_date,
+      nights: upcomingNights(nights, now),
+      lockedNight: dinnerNight(dinner),
       places,
       placeDecided: !!winner,
     },

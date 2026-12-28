@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { inviteNeedsRenewal, dinnerLinkState, hostFirstName, dinnerLinkPath, joinCompletePath } from "../lib/dinner-link.ts";
+import { inviteNeedsRenewal, dinnerNight, upcomingNights, dinnerLinkState, hostFirstName, dinnerLinkPath, joinCompletePath } from "../lib/dinner-link.ts";
 
 const now = new Date("2027-01-05T18:00:00Z");
 const invite = { club_id: "A", status: "active", expires_at: "2027-01-20T00:00:00Z" };
@@ -54,4 +54,29 @@ test("paths", () => {
 test("an invite with under 7 days left is renewed before sharing", () => {
   assert.equal(inviteNeedsRenewal("2027-01-12T17:59:00Z", now), true);
   assert.equal(inviteNeedsRenewal("2027-01-12T18:01:00Z", now), false);
+});
+
+const booked = (at, over = {}) => ({ ...dinner, status: "confirmed", timezone: "America/Chicago", reservation_datetime: at, ...over });
+
+test("a booking replaces the locked night", () => {
+  const later = booked("2027-01-16T01:00:00Z", { target_date: "2027-01-03T12:00:00Z" });
+  assert.equal(state({ dinner: later }), "night_locked");
+  assert.deepEqual(dinnerNight(later), { at: "2027-01-16T01:00:00Z", timeZone: "America/Chicago" });
+  assert.equal(state({ dinner: booked("2027-01-16T01:00:00Z") }), "night_locked");
+});
+
+test("a booked dinner is past once the evening is over", () => {
+  assert.equal(state({ dinner: booked("2027-01-05T13:00:00Z") }), "night_locked");
+  assert.equal(state({ dinner: booked("2027-01-05T11:00:00Z") }), "past");
+});
+
+test("a booking only counts while the dinner is confirmed", () => {
+  const undone = booked("2027-01-16T01:00:00Z", { status: "polling", target_date: "2027-01-08T12:00:00Z" });
+  assert.deepEqual(dinnerNight(undone), { at: "2027-01-08T12:00:00Z", timeZone: "UTC" });
+  assert.equal(dinnerNight(dinner), null);
+});
+
+test("nights that are over aren't offered", () => {
+  assert.deepEqual(upcomingNights(["2027-01-03", "2027-01-05", "2027-01-08"], now), ["2027-01-05", "2027-01-08"]);
+  assert.deepEqual(upcomingNights(["2027-01-01"], now), []);
 });
