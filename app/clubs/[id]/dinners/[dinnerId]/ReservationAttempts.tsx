@@ -18,9 +18,11 @@ type Props = {
   attempts: AttemptWithUser[];
   topOptions?: { place_id: string; name: string }[];
   dinnerStatus?: string;
+  targetDate?: string | null;
+  attendingCount?: number;
 };
 
-export default function ReservationAttempts({ dinnerId, clubId, userId, attempts, topOptions, dinnerStatus }: Props) {
+export default function ReservationAttempts({ dinnerId, clubId, userId, attempts, topOptions, dinnerStatus, targetDate, attendingCount }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -253,7 +255,13 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
               ? "Nice work! Fill in the details to confirm for the group."
               : "Got a table? Fill in the details below."}
           </p>
-          <ConfirmReservationForm dinnerId={dinnerId} clubId={clubId} topOptions={topOptions} />
+          <ConfirmReservationForm
+            dinnerId={dinnerId}
+            clubId={clubId}
+            topOptions={topOptions}
+            targetDate={targetDate}
+            attendingCount={attendingCount}
+          />
         </div>
       )}
 

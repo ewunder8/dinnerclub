@@ -82,6 +82,19 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setError("Not authenticated."); setSubmitting(false); return; }
 
+    const { data: existing } = await supabase
+      .from("poll_options")
+      .select("id")
+      .eq("dinner_id", dinnerId)
+      .eq("place_id", selected.place_id)
+      .is("removed_at", null)
+      .limit(1);
+    if (existing?.length) {
+      setError("That restaurant is already on the list.");
+      setSubmitting(false);
+      return;
+    }
+
     const { error: optionError } = await supabase.from("poll_options").insert({
       dinner_id: dinnerId,
       place_id: selected.place_id,
@@ -92,11 +105,7 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
     });
 
     if (optionError) {
-      setError(
-        optionError.message.includes("duplicate")
-          ? "That restaurant is already on the list."
-          : "Failed to add suggestion. Try again."
-      );
+      setError("Failed to add suggestion. Try again.");
       setSubmitting(false);
       return;
     }

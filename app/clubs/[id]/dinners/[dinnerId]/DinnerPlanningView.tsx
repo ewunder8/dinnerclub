@@ -1,7 +1,5 @@
 import {
   getPollState,
-  rankOptions,
-  getUserVote,
   canSuggest,
   canRemoveSuggestion,
 } from "@/lib/poll";
@@ -197,12 +195,11 @@ export default function DinnerPlanningView({
   // ── Stage 2: restaurant voting data ────────────────────────
   const activeOptionCount = mergedOptions.length;
   const pollState = getPollState(dinner, activeOptionCount);
-  const ranked = rankOptions(mergedOptions, memberCount);
-  const myVote = getUserVote(mergedOptions, userId);
-  const voterCount = new Set(rawVotes.map((v) => v.user_id)).size;
-  const showSuggest = isCreator || stage === "restaurant_voting"
-    ? canSuggest(dinner, isCreator, activeOptionCount)
-    : false;
+  // Locking the date opens voting straight away, so suggestions stay open alongside it
+  // until a winner is picked. Otherwise nobody would ever get to suggest a place.
+  const showSuggest =
+    stage === "restaurant_voting" &&
+    canSuggest({ ...dinner, voting_open: false }, isCreator, activeOptionCount);
   const showRemove = canRemoveSuggestion(dinner, isCreator);
 
   // ── Stage 3: RSVP data ─────────────────────────────────────
@@ -308,7 +305,7 @@ export default function DinnerPlanningView({
             )}
             <h2 className="font-sans text-2xl font-bold text-ink mb-1">Where should we eat?</h2>
             <p className="text-ink-muted text-sm">
-              Suggest and vote on restaurants. The organizer will pick the winner.
+              {showSuggest ? "Suggest and vote on restaurants." : "Vote on a restaurant."} The organizer will pick the winner.
             </p>
           </div>
 
@@ -322,16 +319,14 @@ export default function DinnerPlanningView({
           <RestaurantVotingPanel
             dinnerId={dinnerId}
             clubId={clubId}
-            ranked={ranked}
+            options={mergedOptions}
             pollState={pollState}
-            myVoteOptionId={myVote?.id ?? null}
             userId={userId}
             isCreator={isCreator}
             canSuggest={showSuggest}
             showRemove={showRemove}
             wishlist={wishlistForPoll}
             clubCity={clubCity}
-            voterCount={voterCount}
             memberCount={memberCount}
           />
 
@@ -421,6 +416,7 @@ export default function DinnerPlanningView({
             attempts={rawAttempts}
             topOptions={topWinnerOption}
             dinnerStatus={dinner.status}
+            targetDate={dinner.target_date}
             plusOnesEnabled={(dinner as any).plus_ones_enabled ?? false}
             plusOnesMax={(dinner as any).plus_ones_max ?? null}
           />

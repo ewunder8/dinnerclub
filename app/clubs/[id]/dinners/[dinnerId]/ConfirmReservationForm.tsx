@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { confirmReservation } from "./actions";
 import type { Dinner } from "@/lib/supabase/database.types";
-import { browserTimeZone } from "@/lib/timezone";
+import { browserTimeZone, isoToZonedInput } from "@/lib/timezone";
 
 type Platform = NonNullable<Dinner["reservation_platform"]>;
 
@@ -20,26 +20,35 @@ type Props = {
   dinnerId: string;
   clubId: string;
   topOptions?: { place_id: string; name: string }[];
+  /** The night the club locked in */
+  targetDate?: string | null;
+  /** Everyone going, including plus-ones */
+  attendingCount?: number;
 };
 
-export default function ConfirmReservationForm({ dinnerId, topOptions }: Props) {
+export default function ConfirmReservationForm({ dinnerId, topOptions, targetDate, attendingCount }: Props) {
   const router = useRouter();
 
   const [selectedPlaceId, setSelectedPlaceId] = useState(topOptions?.[0]?.place_id ?? "");
-  const [datetime, setDatetime] = useState("");
-  const [partySize, setPartySize] = useState(4);
+  // Start from what the group already decided, until someone changes it here
+  const [editedDate, setEditedDate] = useState<string | null>(null);
+  const [editedPartySize, setEditedPartySize] = useState<number | null>(null);
+  // Club target dates are plain days stored in UTC (see lib/timezone.ts)
+  const date = editedDate ?? (targetDate ? isoToZonedInput(targetDate, "UTC").slice(0, 10) : "");
+  const partySize = editedPartySize ?? (attendingCount || 4);
+  const [time, setTime] = useState("");
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [confirmationNumber, setConfirmationNumber] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const stepPartySize = (delta: number) => {
-    setPartySize((v) => Math.max(1, Math.min(50, v + delta)));
+    setEditedPartySize(Math.max(1, Math.min(50, partySize + delta)));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!datetime) { setError("Reservation date and time is required."); return; }
+    if (!date || !time) { setError("Reservation date and time is required."); return; }
 
     setLoading(true);
     setError(null);
@@ -48,7 +57,7 @@ export default function ConfirmReservationForm({ dinnerId, topOptions }: Props) 
       await confirmReservation({
         dinnerId,
         // Convert in the browser so the local timezone is used, not the server's UTC
-        reservationDatetime: new Date(datetime).toISOString(),
+        reservationDatetime: new Date(`${date}T${time}`).toISOString(),
         timezone: browserTimeZone(),
         partySize,
         platform,
@@ -107,13 +116,24 @@ export default function ConfirmReservationForm({ dinnerId, topOptions }: Props) 
         <label className="block text-sm font-semibold text-ink mb-1">
           Date & time <span className="text-citrus-dark">*</span>
         </label>
-        <input
-          type="datetime-local"
-          value={datetime}
-          onChange={(e) => setDatetime(e.target.value)}
-          required
-          className="w-full bg-surface border border-slate/20 rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-slate transition-colors"
-        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input
+            type="date"
+            aria-label="Reservation date"
+            value={date}
+            onChange={(e) => setEditedDate(e.target.value)}
+            required
+            className="w-full min-w-0 bg-surface border border-slate/20 rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-slate transition-colors"
+          />
+          <input
+            type="time"
+            aria-label="Reservation time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            required
+            className="w-full min-w-0 bg-surface border border-slate/20 rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-slate transition-colors"
+          />
+        </div>
       </div>
 
       {/* Party size */}

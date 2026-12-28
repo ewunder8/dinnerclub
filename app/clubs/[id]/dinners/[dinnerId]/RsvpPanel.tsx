@@ -30,6 +30,7 @@ type Props = {
   attempts: AttemptWithUser[];
   topOptions: TopOption[];
   dinnerStatus: string;
+  targetDate: string | null;
   plusOnesEnabled: boolean;
   plusOnesMax: number | null;
 };
@@ -43,6 +44,7 @@ export default function RsvpPanel({
   attempts,
   topOptions,
   dinnerStatus,
+  targetDate,
   plusOnesEnabled,
   plusOnesMax,
 }: Props) {
@@ -234,6 +236,8 @@ export default function RsvpPanel({
             attempts={attempts}
             topOptions={topOptions}
             dinnerStatus={dinnerStatus}
+            targetDate={targetDate}
+            attendingCount={totalAttending}
           />
 
         </div>

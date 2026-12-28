@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { voteDate, noneOfTheAbove, lockDate } from "./actions";
@@ -82,16 +82,23 @@ export default function DateVotingPanel({
   clubId,
   pollId,
   pollDates,
-  responses,
+  responses: savedResponses,
   members,
   userId,
   isCreator,
   memberCount,
 }: Props) {
   const router = useRouter();
-  const [loadingDate, setLoadingDate] = useState<string | null>(null);
-  const [loadingNone, setLoadingNone] = useState(false);
   const [loadingLock, setLoadingLock] = useState<string | null>(null);
+
+  // Show an answer as soon as it's pressed; the saved result takes over once the page refreshes
+  const [responses, showMyResponse] = useOptimistic(savedResponses, (current, mine: Response) => [
+    // "None of these" replaces every answer; a date answer replaces "none" and that date's old answer
+    ...current.filter(
+      (r) => r.user_id !== userId || (!mine.none_of_the_above && !r.none_of_the_above && r.date_id !== mine.date_id)
+    ),
+    mine,
+  ]);
 
   const respondedCount = new Set(responses.map((r) => r.user_id)).size;
 
@@ -110,22 +117,28 @@ export default function DateVotingPanel({
   );
   const noneMemberIds = new Set(noneMembers.map((m) => m.user_id));
 
-  const handleVote = async (dateId: string) => {
-    setLoadingDate(dateId);
-    const current = myDateResponses[dateId];
-    const next = availNext(current);
-    const result = await voteDate({ dinnerId, pollId, dateId, available: next });
-    if (result.error) toast.error(result.error);
-    router.refresh();
-    setLoadingDate(null);
+  const saveResponse = (mine: Response, save: () => Promise<{ error?: string }>) => {
+    startTransition(async () => {
+      showMyResponse(mine);
+      const result = await save().catch(() => ({ error: "Failed to save response." }));
+      if (result.error) toast.error(result.error);
+      startTransition(() => router.refresh());
+    });
   };
 
-  const handleNone = async () => {
-    setLoadingNone(true);
-    const result = await noneOfTheAbove({ dinnerId, pollId });
-    if (result.error) toast.error(result.error);
-    router.refresh();
-    setLoadingNone(false);
+  const handleVote = (dateId: string) => {
+    const available = availNext(myDateResponses[dateId]);
+    saveResponse(
+      { user_id: userId, date_id: dateId, available, none_of_the_above: false },
+      () => voteDate({ dinnerId, pollId, dateId, available })
+    );
+  };
+
+  const handleNone = () => {
+    saveResponse(
+      { user_id: userId, date_id: null, available: "no", none_of_the_above: true },
+      () => noneOfTheAbove({ dinnerId, pollId })
+    );
   };
 
   const handleLockDate = async (date: string) => {
@@ -185,10 +198,9 @@ export default function DateVotingPanel({
               <div className="flex flex-col items-end gap-2 shrink-0">
                 <button
                   onClick={() => handleVote(pd.id)}
-                  disabled={loadingDate === pd.id || iSaidNone}
-                  className={`text-xs font-semibold border rounded-xl px-3 py-1.5 transition-colors disabled:opacity-40 ${availColor(myAvail)}`}
+                  className={`text-xs font-semibold border rounded-xl px-3 py-1.5 transition-colors ${availColor(myAvail)}`}
                 >
-                  {loadingDate === pd.id ? "…" : availLabel(myAvail)}
+                  {availLabel(myAvail)}
                 </button>
 
                 {isCreator && (
@@ -209,14 +221,14 @@ export default function DateVotingPanel({
       {/* Can't make any of these */}
       <button
         onClick={handleNone}
-        disabled={loadingNone || iSaidNone}
+        disabled={iSaidNone}
         className={`w-full text-sm font-semibold py-3.5 rounded-xl transition-colors ${
           iSaidNone
             ? "bg-red-100 text-red-600 cursor-default"
             : "bg-red-500 hover:bg-red-600 text-white"
         } disabled:opacity-60`}
       >
-        {loadingNone ? "…" : iSaidNone ? "✗ You can't make any of these" : "Can't make any of these"}
+        {iSaidNone ? "✗ You can't make any of these" : "Can't make any of these"}
       </button>
 
       {noneMembers.length > 0 && (

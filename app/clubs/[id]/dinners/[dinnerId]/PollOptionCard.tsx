@@ -16,6 +16,8 @@ type Props = {
   dinnerId: string;
   showRemove: boolean;
   onLockRestaurant?: (placeId: string) => Promise<void>;
+  /** When set, the parent saves the vote and shows it straight away */
+  onVote?: (optionId: string) => void;
 };
 
 const PRICE_LABELS: Record<number, string> = { 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };
@@ -29,6 +31,7 @@ export default function PollOptionCard({
   dinnerId,
   showRemove,
   onLockRestaurant,
+  onVote,
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -46,6 +49,7 @@ export default function PollOptionCard({
 
   const handleVote = async () => {
     if (!canVote || loading) return;
+    if (onVote) return onVote(option.id);
     setLoading(true);
     setError(null);
 
@@ -246,7 +250,7 @@ export default function PollOptionCard({
                     style={{ width: `${option.vote_pct}%` }}
                   />
                 </div>
-                <p className="text-xs text-ink-muted mt-1">{option.vote_pct}% of votes</p>
+                <p className="text-xs text-ink-muted mt-1">{option.vote_pct}% of members</p>
               </div>
             )}
 

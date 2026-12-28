@@ -778,8 +778,8 @@ export async function sendDinnerPollCreated({
         </td></tr>
         <tr><td style="background-color:#3a4460;border-radius:18px;padding:48px 40px;">
           <p style="margin:0 0 4px 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#c49a00;letter-spacing:2px;text-transform:uppercase;">New Poll</p>
-          <p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:28px;font-weight:700;color:#ffffff;line-height:1.2;">Where's ${esc(clubName)} eating?</p>
-          <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;">A new dinner poll is open. Suggest a restaurant or wait for voting to open.</p>
+          <p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:28px;font-weight:700;color:#ffffff;line-height:1.2;">When's ${esc(clubName)} eating?</p>
+          <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;">A new dinner poll is open. Vote on the nights that work for you.</p>
           <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#2b3245;border-radius:14px;margin-bottom:32px;"><tr><td style="padding:24px 28px;">
             <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:1px;">Dinner</p>
             <p style="margin:4px 0 0 0;font-family:Georgia,serif;font-size:17px;font-weight:700;color:#ffffff;">${esc(dinnerName)}</p>
@@ -787,9 +787,9 @@ export async function sendDinnerPollCreated({
             <p style="margin:4px 0 0 0;font-family:Arial,sans-serif;font-size:16px;color:#ffffff;">${esc(dinnerTheme)}</p>
           </td></tr></table>
           <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding-bottom:36px;">
-            <a href="${pollUrl}" style="display:inline-block;background-color:#c49a00;color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:16px 40px;border-radius:14px;">Suggest a restaurant →</a>
+            <a href="${pollUrl}" style="display:inline-block;background-color:#c49a00;color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:16px 40px;border-radius:14px;">Vote on a date →</a>
           </td></tr></table>
-          <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#64748b;text-align:center;">Voting opens once enough suggestions are in.</p>
+          <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#64748b;text-align:center;">Once the date is set, you can suggest and vote on restaurants.</p>
         </td></tr>
         <tr><td align="center" style="padding-top:28px;">
           <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#475569;">© 2026 dinnerclub · <a href="https://www.dinnerclub.app" style="color:#c49a00;text-decoration:none;">dinnerclub.app</a></p>
@@ -800,7 +800,7 @@ export async function sendDinnerPollCreated({
   </table>
 </body>
 </html>`;
-  return send(to, `New dinner poll for ${clubName} — suggest a restaurant`, html);
+  return send(to, `New dinner poll for ${clubName} — vote on a date`, html);
 }
 
 export async function sendDateLocked({

@@ -549,6 +549,7 @@ export default async function DinnerPage(props: {
             attempts={(rawAttempts ?? []) as Parameters<typeof ReservationAttempts>[0]["attempts"]}
             topOptions={topOptions}
             dinnerStatus="seeking_reservation"
+            targetDate={dinner.target_date}
           />
 
           {canCancel && (
@@ -676,6 +677,7 @@ export default async function DinnerPage(props: {
             attempts={(rawAttempts ?? []) as Parameters<typeof ReservationAttempts>[0]["attempts"]}
             topOptions={waitlistTopOptions}
             dinnerStatus="waitlisted"
+            targetDate={dinner.target_date}
           />
           {canCancel && (
             <div className="flex justify-end">

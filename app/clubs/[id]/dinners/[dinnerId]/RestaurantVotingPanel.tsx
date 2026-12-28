@@ -1,13 +1,15 @@
 "use client";
 
+import { startTransition, useOptimistic, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { lockRestaurant } from "./actions";
 import PollOptionCard from "./PollOptionCard";
 import SuggestRestaurant from "./SuggestRestaurant";
 import RefreshButton from "./RefreshButton";
-import type { RankedOption } from "@/lib/poll";
-import type { PollState } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/client";
+import { getUserVote, rankOptions } from "@/lib/poll";
+import type { PollOption, PollState, RestaurantCache, Vote } from "@/lib/supabase/database.types";
 
 type WishlistItem = {
   place_id: string;
@@ -15,38 +17,78 @@ type WishlistItem = {
   address: string | null;
 };
 
+type Option = PollOption & { restaurant_cache: RestaurantCache; votes: Vote[] };
+
 type Props = {
   dinnerId: string;
   clubId: string;
-  ranked: RankedOption[];
+  options: Option[];
   pollState: PollState;
-  myVoteOptionId: string | null;
   userId: string;
   isCreator: boolean;
   canSuggest: boolean;
   showRemove: boolean;
   wishlist: WishlistItem[];
   clubCity: string | null;
-  voterCount: number;
   memberCount: number;
 };
 
 export default function RestaurantVotingPanel({
   dinnerId,
   clubId,
-  ranked,
+  options: savedOptions,
   pollState,
-  myVoteOptionId,
   userId,
   isCreator,
   canSuggest,
   showRemove,
   wishlist,
   clubCity,
-  voterCount,
   memberCount,
 }: Props) {
   const router = useRouter();
+
+  // Show a vote as soon as it's pressed; the saved result takes over once the page refreshes
+  const [options, showMyVote] = useOptimistic(savedOptions, (current, optionId: string | null) =>
+    current.map((o) => {
+      const votes = o.votes.filter((v) => v.user_id !== userId);
+      const myVote: Vote = { id: "pending", option_id: o.id, user_id: userId, dinner_id: dinnerId, created_at: "" };
+      return { ...o, votes: o.id === optionId ? [...votes, myVote] : votes };
+    })
+  );
+  const ranked = rankOptions(options, memberCount);
+  const myVoteOptionId = getUserVote(ranked, userId)?.id ?? null;
+  const voterCount = new Set(ranked.flatMap((o) => o.votes.map((v) => v.user_id))).size;
+
+  const saveVote = async (optionId: string | null): Promise<boolean> => {
+    const supabase = createClient();
+    const { error: deleteError } = await supabase
+      .from("votes")
+      .delete()
+      .eq("dinner_id", dinnerId)
+      .eq("user_id", userId);
+    if (deleteError) return false;
+    if (!optionId) return true;
+
+    const { error: insertError } = await supabase
+      .from("votes")
+      .insert({ option_id: optionId, user_id: userId, dinner_id: dinnerId });
+    return !insertError;
+  };
+
+  // Quick presses save one at a time, so the last one wins instead of colliding
+  const lastSave = useRef<Promise<boolean>>(Promise.resolve(true));
+
+  const handleVote = (optionId: string) => {
+    const nextOptionId = optionId === myVoteOptionId ? null : optionId;
+    startTransition(async () => {
+      showMyVote(nextOptionId);
+      const save = lastSave.current.then(() => saveVote(nextOptionId)).catch(() => false);
+      lastSave.current = save;
+      if (!(await save)) toast.error("Failed to vote. Try again.");
+      startTransition(() => router.refresh());
+    });
+  };
 
   const handleLockRestaurant = async (placeId: string) => {
     const result = await lockRestaurant({ dinnerId, clubId, placeId });
@@ -87,7 +129,9 @@ export default function RestaurantVotingPanel({
                 userId={userId}
                 isOwner={isCreator}
                 dinnerId={dinnerId}
-                showRemove={showRemove}
+                // Nobody has backed it yet, so whoever added it (or the host) can take it back
+                showRemove={showRemove || (canSuggest && opt.vote_count === 0 && (isCreator || opt.suggested_by === userId))}
+                onVote={handleVote}
                 onLockRestaurant={isCreator ? handleLockRestaurant : undefined}
               />
             ))}
