@@ -2,13 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric",
-  }) + " at " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
+import LocalDate from "@/components/LocalDate";
 
 export default async function JoinOneOffDinnerPage({
   params,
@@ -41,7 +35,7 @@ export default async function JoinOneOffDinnerPage({
   // Fetch dinner preview
   const { data: dinner } = await admin
     .from("dinners")
-    .select("id, title, emoji, target_date, created_by, status, winning_restaurant_place_id")
+    .select("id, title, emoji, target_date, timezone, created_by, status, winning_restaurant_place_id")
     .eq("id", invite.dinner_id)
     .single();
 
@@ -59,7 +53,6 @@ export default async function JoinOneOffDinnerPage({
 
   const organizerName = organizerResult.data?.name ?? null;
   const restaurantName = restaurantResult.data?.name ?? null;
-  const dateLabel = dinner.target_date ? formatDateTime(dinner.target_date) : null;
   const dinnerTitle = dinner.title ?? "Dinner";
   const dinnerEmoji = dinner.emoji ?? "🍽️";
 
@@ -144,10 +137,10 @@ export default async function JoinOneOffDinnerPage({
                 <p className="text-sm font-semibold text-ink">{restaurantName}</p>
               </div>
             )}
-            {dateLabel && (
+            {dinner.target_date && (
               <div className="flex items-center gap-3">
                 <span className="text-base">📅</span>
-                <p className="text-sm text-ink">{dateLabel}</p>
+                <p className="text-sm text-ink"><LocalDate iso={dinner.target_date} timeZone={dinner.timezone} options={{ weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>
               </div>
             )}
           </div>

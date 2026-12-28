@@ -12,15 +12,23 @@ function esc(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-async function send(to: string, subject: string, html: string) {
+async function send(to: string, subject: string, html: string, retries = 4): Promise<unknown> {
   const res = await fetch(API_URL, {
     method: "POST",
+    cache: "no-store", // Next.js can cache POSTs too, which would silently skip a repeat email
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ from: FROM, to, subject, html }),
   });
+
+  // Resend allows a limited number of requests per second, so a big group can hit the cap
+  if (res.status === 429 && retries > 0) {
+    const waitSeconds = Math.min(Number(res.headers.get("retry-after") ?? 1) || 0, 5);
+    await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000 + Math.random() * 250));
+    return send(to, subject, html, retries - 1);
+  }
 
   if (!res.ok) {
     const body = await res.text();
@@ -130,7 +138,7 @@ const DINNER_REMINDER_TEMPLATE = `<!DOCTYPE html>
             <td style="background-color:#3a4460;border-radius:18px;padding:48px 40px;">
               <p style="margin:0 0 4px 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#c49a00;letter-spacing:2px;text-transform:uppercase;">Reminder</p>
               <p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:28px;font-weight:700;color:#ffffff;line-height:1.2;">Dinner is tomorrow.</p>
-              <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;">Just a heads up — your club is eating out tomorrow night. Here's what you need to know.</p>
+              <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;">Just a heads up — you've got dinner plans tomorrow. Here's what you need to know.</p>
               <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#2b3245;border-radius:14px;margin-bottom:32px;">
                 <tr>
                   <td style="padding:24px 28px;">
@@ -435,7 +443,7 @@ export async function sendDinnerReminder({
     .replace(/{{DINNER_URL}}/g, () => dinnerUrl)
     .replace(/{{UNSUBSCRIBE_URL}}/g, () => unsubscribeUrl ?? "#");
 
-  return send(to, `Tonight at ${restaurantName} 🍽️`, html);
+  return send(to, `Tomorrow at ${restaurantName} 🍽️`, html);
 }
 
 export async function sendVotingOpen({

@@ -8,13 +8,13 @@ import {
   sendSeatRequestResponse,
 } from "@/lib/email";
 import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
+import { formatInZone, validTimeZone } from "@/lib/timezone";
 
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
+function formatDateTime(iso: string, timeZone: string | null) {
   return (
-    d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) +
+    formatInZone(iso, timeZone, { weekday: "short", month: "short", day: "numeric" }) +
     " at " +
-    d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    formatInZone(iso, timeZone, { hour: "numeric", minute: "2-digit" })
   );
 }
 
@@ -25,12 +25,14 @@ export async function postOpenSeat({
   clubId,
   restaurantName,
   reservationDatetime,
+  timezone,
   seatsAvailable,
   note,
 }: {
   clubId: string;
   restaurantName: string;
   reservationDatetime: string;
+  timezone: string | null;
   seatsAvailable: number;
   note: string | null;
 }): Promise<{ error?: string }> {
@@ -43,6 +45,7 @@ export async function postOpenSeat({
     created_by: user.id,
     restaurant_name: restaurantName,
     reservation_datetime: reservationDatetime,
+    timezone: validTimeZone(timezone),
     seats_available: seatsAvailable,
     note,
   });
@@ -50,7 +53,7 @@ export async function postOpenSeat({
   if (insertError) return { error: "Failed to post. Try again." };
 
   // Send notifications to club members (fire-and-forget)
-  sendOpenSeatNotifications({ clubId, posterId: user.id, restaurantName, reservationDatetime, note });
+  sendOpenSeatNotifications({ clubId, posterId: user.id, restaurantName, reservationDatetime, timezone, note });
 
   return {};
 }
@@ -60,12 +63,14 @@ async function sendOpenSeatNotifications({
   posterId,
   restaurantName,
   reservationDatetime,
+  timezone,
   note,
 }: {
   clubId: string;
   posterId: string;
   restaurantName: string;
   reservationDatetime: string;
+  timezone: string | null;
   note: string | null;
 }) {
   const supabase = await createClient();
@@ -78,7 +83,7 @@ async function sendOpenSeatNotifications({
   if (!members || !poster) return;
 
   const clubUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`;
-  const dateTime = formatDateTime(reservationDatetime);
+  const dateTime = formatDateTime(reservationDatetime, timezone);
   const posterName = poster.name || poster.email.split("@")[0];
 
   const recipients = (members as MemberRow[]).filter(
@@ -131,7 +136,7 @@ async function sendRequestReceivedNotification({
   const supabase = await createClient();
 
   const [{ data: seat }, { data: requester }] = await Promise.all([
-    supabase.from("open_seats").select("created_by, restaurant_name, reservation_datetime").eq("id", seatId).single(),
+    supabase.from("open_seats").select("created_by, restaurant_name, reservation_datetime, timezone").eq("id", seatId).single(),
     supabase.from("users").select("name, email").eq("id", requesterId).single(),
   ]);
 
@@ -152,7 +157,7 @@ async function sendRequestReceivedNotification({
     to: poster.email,
     requesterName,
     restaurantName: seat.restaurant_name,
-    dateTime: formatDateTime(seat.reservation_datetime),
+    dateTime: formatDateTime(seat.reservation_datetime, seat.timezone),
     clubUrl,
     unsubscribeUrl: generateUnsubscribeUrl(seat.created_by, "open_seat_update"),
   });
@@ -208,7 +213,7 @@ async function sendRequestResponseNotification({
 
   const { data: req } = await supabase
     .from("open_seat_requests")
-    .select("user_id, open_seats ( restaurant_name, reservation_datetime, club_id )")
+    .select("user_id, open_seats ( restaurant_name, reservation_datetime, timezone, club_id )")
     .eq("id", requestId)
     .single();
 
@@ -222,13 +227,13 @@ async function sendRequestResponseNotification({
 
   if (!requester || requester.email_notifications?.open_seat_update === false) return;
 
-  const seat = req.open_seats as unknown as { restaurant_name: string; reservation_datetime: string; club_id: string };
+  const seat = req.open_seats as unknown as { restaurant_name: string; reservation_datetime: string; timezone: string | null; club_id: string };
 
   await sendSeatRequestResponse({
     to: requester.email,
     confirmed,
     restaurantName: seat.restaurant_name,
-    dateTime: formatDateTime(seat.reservation_datetime),
+    dateTime: formatDateTime(seat.reservation_datetime, seat.timezone),
     clubUrl: `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${seat.club_id}`,
     unsubscribeUrl: generateUnsubscribeUrl(req.user_id, "open_seat_update"),
   });

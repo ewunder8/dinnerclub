@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { getCountdown } from "@/lib/countdown";
+import { formatInZone, formatTargetDay, resolveTimeZone } from "@/lib/timezone";
 
 type ActiveDinner = {
   id: string;
@@ -13,6 +14,7 @@ type ActiveDinner = {
   theme_neighborhood: string | null;
   reservation_datetime: string | null;
   target_date: string | null;
+  timezone: string | null;
 };
 
 type Props = {
@@ -22,13 +24,13 @@ type Props = {
 };
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+  return formatTargetDay(iso, {
     weekday: "short", month: "short", day: "numeric",
   });
 }
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
+function formatDateTime(iso: string, timeZone: string | null) {
+  return formatInZone(iso, timeZone, {
     weekday: "short", month: "short", day: "numeric",
     hour: "numeric", minute: "2-digit",
   });
@@ -76,7 +78,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
     return {
       emoji: "✅",
       label: restaurantName ?? "Dinner confirmed",
-      sublabel: formatDateTime(dinner.reservation_datetime),
+      sublabel: formatDateTime(dinner.reservation_datetime, dinner.timezone),
       chipColor: "bg-green-100 text-green-700",
     };
   }
@@ -103,7 +105,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
 export default function ActiveDinnerCard({ dinner, clubId, restaurantName }: Props) {
   // Confirmed upcoming dinners get a prominent countdown card
   if (dinner.status === "confirmed" && dinner.reservation_datetime) {
-    const countdown = getCountdown(dinner.reservation_datetime);
+    const countdown = getCountdown(dinner.reservation_datetime, resolveTimeZone(dinner.timezone));
     const isImminent = countdown.urgency === "imminent";
     const isSoon = countdown.urgency === "soon";
     const isPast = countdown.urgency === "past";
@@ -117,13 +119,13 @@ export default function ActiveDinnerCard({ dinner, clubId, restaurantName }: Pro
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className={`text-xs font-bold uppercase tracking-widest mb-1 ${isPast ? "text-ink-muted" : "text-white/60"}`}>
-              {isPast ? "Dinner was" : isImminent ? "Today" : "Upcoming dinner"}
+              {isPast ? "Dinner was" : countdown.daysUntil === 0 ? "Today" : "Upcoming dinner"}
             </p>
             <p className={`font-sans font-bold truncate ${isPast ? "text-ink" : "text-white"}`}>
               {restaurantName ?? "Dinner"}
             </p>
             <p className={`text-xs mt-0.5 truncate ${isPast ? "text-ink-muted" : "text-white/70"}`}>
-              {formatDateTime(dinner.reservation_datetime)}
+              {formatDateTime(dinner.reservation_datetime, dinner.timezone)}
             </p>
           </div>
           <div className="shrink-0 text-right">

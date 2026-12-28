@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { confirmReservation } from "./actions";
 import type { Dinner } from "@/lib/supabase/database.types";
+import { browserTimeZone } from "@/lib/timezone";
 
 type Platform = NonNullable<Dinner["reservation_platform"]>;
 
@@ -48,6 +49,7 @@ export default function ConfirmReservationForm({ dinnerId, topOptions }: Props) 
         dinnerId,
         // Convert in the browser so the local timezone is used, not the server's UTC
         reservationDatetime: new Date(datetime).toISOString(),
+        timezone: browserTimeZone(),
         partySize,
         platform,
         confirmationNumber: confirmationNumber.trim() || null,

@@ -3,6 +3,8 @@
 // Pure functions — no Supabase calls here.
 // ============================================================
 
+import { browserTimeZone, calendarDaysUntil, formatInZone, validTimeZone } from "@/lib/timezone";
+
 // ============================================================
 // Countdown
 // ============================================================
@@ -15,8 +17,12 @@ export type CountdownResult = {
   daysUntil: number;   // negative if past
 };
 
-/** Derive a human-readable countdown and urgency level from a reservation datetime. */
-export function getCountdown(reservationDatetime: string): CountdownResult {
+/**
+ * Derive a human-readable countdown and urgency level from a reservation datetime.
+ * Pass the dinner's time zone; without one, days are counted in the runtime's zone
+ * (the viewer's in a browser, UTC on the server).
+ */
+export function getCountdown(reservationDatetime: string, timeZone?: string | null): CountdownResult {
   const now = new Date();
   const then = new Date(reservationDatetime);
   const diffMs = then.getTime() - now.getTime();
@@ -24,11 +30,7 @@ export function getCountdown(reservationDatetime: string): CountdownResult {
 
   // Use calendar-day difference so "Tomorrow" means the next calendar day,
   // not "within 24–48 hours" (which could be 2 days away by date).
-  const nowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const thenMidnight = new Date(then.getFullYear(), then.getMonth(), then.getDate());
-  const calendarDays = Math.round(
-    (thenMidnight.getTime() - nowMidnight.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const calendarDays = calendarDaysUntil(reservationDatetime, validTimeZone(timeZone) ?? browserTimeZone(), now);
 
   if (diffMs < 0) {
     // Past
@@ -66,8 +68,8 @@ export function getCountdown(reservationDatetime: string): CountdownResult {
  * Full formatted reservation time.
  * e.g. "Saturday, June 14 at 7:30 PM"
  */
-export function formatReservationTime(reservationDatetime: string): string {
-  return new Date(reservationDatetime).toLocaleDateString("en-US", {
+export function formatReservationTime(reservationDatetime: string, timeZone?: string | null): string {
+  return formatInZone(reservationDatetime, validTimeZone(timeZone) ?? browserTimeZone(), {
     weekday: "long",
     month: "long",
     day: "numeric",

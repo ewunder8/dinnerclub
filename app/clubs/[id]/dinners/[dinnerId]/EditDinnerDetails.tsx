@@ -8,6 +8,7 @@ import { Calendar, Pencil, Search } from "lucide-react";
 import { FOOD_EMOJIS } from "@/lib/emojis";
 import { createClient } from "@/lib/supabase/client";
 import { updateDinnerDetails, addCohost, removeCohost } from "./actions";
+import { browserTimeZone, formatInZone, isoToZonedInput, validTimeZone, zonedTimeToIso } from "@/lib/timezone";
 
 type CoHost = { userId: string; name: string };
 
@@ -24,6 +25,7 @@ type Props = {
   initial: {
     title: string | null;
     targetDate: string | null;
+    timezone?: string | null; // one-off only
   };
   cohosts?: CoHost[];
   eligibleCohostMembers?: CoHost[];
@@ -43,9 +45,11 @@ type Props = {
   backUrl?: string;   // where to navigate after save in standalone mode
 };
 
-function toDatetimeLocal(iso: string | null): string {
+/** Input value for the stored date: a plain day for club dinners, a time in `timeZone` for one-offs. */
+function toInputValue(iso: string | null, isOneOff: boolean, timeZone: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toISOString().slice(0, 16);
+  if (!isOneOff) return isoToZonedInput(iso, "UTC").slice(0, 10);
+  return timeZone ? isoToZonedInput(iso, timeZone) : "";
 }
 
 export default function EditDinnerDetails({
@@ -69,7 +73,10 @@ export default function EditDinnerDetails({
   const [open, setOpen] = useState(false);
 
   const [title, setTitle] = useState(initial.title ?? "");
-  const [targetDate, setTargetDate] = useState(toDatetimeLocal(initial.targetDate));
+  // One-off times are edited in the dinner's zone. Older dinners have none saved, so use
+  // the viewer's, which is only known once mounted.
+  const [timeZone, setTimeZone] = useState(validTimeZone(initial.timezone));
+  const [targetDate, setTargetDate] = useState(toInputValue(initial.targetDate, isOneOff, timeZone));
   const [emoji, setEmoji] = useState(initialEmoji ?? "🍽️");
   const [plusOnesEnabled, setPlusOnesEnabled] = useState(initialPlusOnesEnabled);
   const [plusOnesMax, setPlusOnesMax] = useState<number | null>(initialPlusOnesMax);
@@ -84,6 +91,14 @@ export default function EditDinnerDetails({
   const [error, setError] = useState<string | null>(null);
 
   const targetDateRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (timeZone) return;
+    const viewerZone = browserTimeZone();
+    setTimeZone(viewerZone);
+    if (isOneOff) setTargetDate(toInputValue(initial.targetDate, true, viewerZone));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Debounced restaurant search
   useEffect(() => {
@@ -124,7 +139,9 @@ export default function EditDinnerDetails({
       price: null,
       vibe: null,
       neighborhood: null,
-      targetDate: targetDate || null,
+      ...(isOneOff && targetDate
+        ? { targetDate: zonedTimeToIso(targetDate, timeZone ?? browserTimeZone()), timezone: timeZone ?? browserTimeZone() }
+        : { targetDate: targetDate || null }),
       pollClosesAt: null,
       ...(isOneOff ? { emoji: emoji || null } : {}),
       ...(isOneOff && restaurant ? { winningRestaurantPlaceId: restaurant.place_id } : {}),
@@ -307,26 +324,32 @@ export default function EditDinnerDetails({
         <label className="block text-xs font-semibold text-ink-muted mb-1.5">
           {isOneOff ? "Date & time" : "Target date"}
         </label>
-        <button
-          type="button"
-          onClick={() => targetDateRef.current?.showPicker()}
-          className="w-full flex items-center gap-3 bg-surface border border-slate/20 rounded-xl px-4 py-3 text-left hover:border-slate transition-colors"
-        >
-          <Calendar className="w-4 h-4 text-ink-muted shrink-0" />
-          <span className={cn("text-sm", targetDate ? "text-ink" : "text-ink-faint")}>
-            {targetDate
-              ? new Date(targetDate).toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
-              : "Pick a date & time"}
-          </span>
+        <div className="w-full flex items-center bg-surface border border-slate/20 rounded-xl hover:border-slate transition-colors">
+          <button
+            type="button"
+            onClick={() => targetDateRef.current?.showPicker()}
+            className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left"
+          >
+            <Calendar className="w-4 h-4 text-ink-muted shrink-0" />
+            <span className={cn("text-sm", targetDate ? "text-ink" : "text-ink-faint")}>
+              {targetDate
+                ? formatInZone(isOneOff ? `${targetDate}Z` : targetDate, "UTC", {
+                    month: "short", day: "numeric", year: "numeric",
+                    ...(isOneOff ? { hour: "numeric", minute: "2-digit" } : {}),
+                  })
+                : isOneOff ? "Pick a date & time" : "Pick a date"}
+            </span>
+          </button>
           {targetDate && (
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); setTargetDate(""); }}
-              className="ml-auto text-ink-muted hover:text-ink text-base leading-none"
+              onClick={() => setTargetDate("")}
+              aria-label="Clear date"
+              className="px-4 py-3 text-ink-muted hover:text-ink text-base leading-none"
             >×</button>
           )}
-        </button>
-        <input ref={targetDateRef} type="datetime-local" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="sr-only" />
+        </div>
+        <input ref={targetDateRef} type={isOneOff ? "datetime-local" : "date"} value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="sr-only" />
       </div>
 
       {/* Cohosts */}

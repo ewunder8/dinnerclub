@@ -115,11 +115,14 @@ export type Database = {
           note: string | null;
           status: "open" | "closed";
           created_at: string;
+          // 028
+          timezone: string | null;
         };
-        Insert: Omit<Database["public"]["Tables"]["open_seats"]["Row"], "id" | "created_at" | "place_id" | "note" | "seats_available" | "status"> & {
+        Insert: Omit<Database["public"]["Tables"]["open_seats"]["Row"], "id" | "created_at" | "place_id" | "note" | "seats_available" | "status" | "timezone"> & {
           place_id?: string | null;
           note?: string | null;
           seats_available?: number;
+          timezone?: string | null;
           status?: "open" | "closed";
         };
         Update: Partial<Database["public"]["Tables"]["open_seats"]["Insert"]>;
@@ -259,10 +262,12 @@ export type Database = {
           // 025
           plus_ones_enabled: boolean;
           plus_ones_max: number | null;
+          // 028
+          timezone: string | null;
         };
         Insert: Omit<
           Database["public"]["Tables"]["dinners"]["Row"],
-          "id" | "created_at" | "status" | "voting_open" | "poll_min_options" | "suggestion_mode" | "planning_stage" | "emoji" | "plus_ones_enabled" | "plus_ones_max"
+          "id" | "created_at" | "status" | "voting_open" | "poll_min_options" | "suggestion_mode" | "planning_stage" | "emoji" | "plus_ones_enabled" | "plus_ones_max" | "timezone"
         > & {
           // Fields with DB defaults — optional on insert
           status?: "polling" | "seeking_reservation" | "waitlisted" | "confirmed" | "completed" | "cancelled";
@@ -273,6 +278,7 @@ export type Database = {
           emoji?: string | null;
           plus_ones_enabled?: boolean;
           plus_ones_max?: number | null;
+          timezone?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["dinners"]["Insert"]>;
         Relationships: [

@@ -30,6 +30,7 @@ import EditDinnerDetails from "./EditDinnerDetails";
 import DinnerPlanningView from "./DinnerPlanningView";
 import CoHostManager from "./CoHostManager";
 import LocalDate from "@/components/LocalDate";
+import { formatTargetDay } from "@/lib/timezone";
 
 // ─── Shared nav ──────────────────────────────────────────────
 function Nav({
@@ -479,9 +480,7 @@ export default async function DinnerPage({
                 <p className="text-sm text-ink">
                   🗓️{" "}
                   <span className="font-semibold">
-                    {new Date(dinner.target_date).toLocaleDateString("en-US", {
-                      weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-                    })}
+                    {formatTargetDay(dinner.target_date, { weekday: "short", month: "short", day: "numeric" })}
                   </span>
                 </p>
               )}
@@ -787,7 +786,7 @@ export default async function DinnerPage({
             <p className="text-ink-muted text-sm mt-2">{themeSummary}</p>
           )}
           {dinner.target_date && (
-            <p className="text-sm text-ink mt-2">🗓️ Aiming for <LocalDate iso={dinner.target_date} options={{ weekday: "long", month: "long", day: "numeric" }} /></p>
+            <p className="text-sm text-ink mt-2">🗓️ Aiming for {formatTargetDay(dinner.target_date, { weekday: "long", month: "long", day: "numeric" })}</p>
           )}
           {dinner.poll_closes_at && pollState === "voting_open" && (
             <p className="text-xs text-ink-muted mt-1">Poll closes <LocalDate iso={dinner.poll_closes_at} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dateOnlyToTimestamp, formatInZone, formatTargetDay, validTimeZone } from "@/lib/timezone";
 import { sendReservationConfirmed, sendVotingOpen, sendRatingPrompt, sendDinnerCancelled, sendDateLocked, sendRestaurantPicked } from "@/lib/email";
 import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 import type { Dinner } from "@/lib/supabase/database.types";
@@ -16,6 +17,8 @@ function dinnerLabel(dinner: { title?: string | null; theme_cuisine?: string | n
 
 type Platform = NonNullable<Dinner["reservation_platform"]>;
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function updateDinnerDetails({
   dinnerId,
   title,
@@ -24,6 +27,7 @@ export async function updateDinnerDetails({
   vibe,
   neighborhood,
   targetDate,
+  timezone,
   pollClosesAt,
   emoji,
   winningRestaurantPlaceId,
@@ -36,7 +40,10 @@ export async function updateDinnerDetails({
   price: number | null;
   vibe: string | null;
   neighborhood: string | null;
+  /** "YYYY-MM-DD" for club dinners; an ISO moment for one-offs. */
   targetDate: string | null;
+  /** The zone a one-off's time was entered in. */
+  timezone?: string | null;
   pollClosesAt: string | null;
   emoji?: string | null;
   winningRestaurantPlaceId?: string | null;
@@ -57,6 +64,12 @@ export async function updateDinnerDetails({
     return { error: "Only the dinner host can edit details." };
   }
 
+  // Club dinners aim for a day; one-offs have an exact time
+  const isDateOnly = !!targetDate && DATE_ONLY.test(targetDate);
+  const targetTimestamp = !targetDate
+    ? null
+    : new Date(isDateOnly ? dateOnlyToTimestamp(targetDate) : targetDate).toISOString();
+
   const { error } = await supabase
     .from("dinners")
     .update({
@@ -65,7 +78,8 @@ export async function updateDinnerDetails({
       theme_price: price,
       theme_vibe: vibe || null,
       theme_neighborhood: neighborhood || null,
-      target_date: targetDate ? new Date(targetDate).toISOString() : null,
+      target_date: targetTimestamp,
+      ...(validTimeZone(timezone) ? { timezone } : {}),
       poll_closes_at: pollClosesAt ? new Date(pollClosesAt).toISOString() : null,
       ...(emoji !== undefined ? { emoji: emoji || null } : {}),
       ...(winningRestaurantPlaceId !== undefined ? { winning_restaurant_place_id: winningRestaurantPlaceId } : {}),
@@ -85,7 +99,7 @@ export async function lockRsvps({ dinnerId }: { dinnerId: string }): Promise<{ e
 
   const { data: dinner } = await supabase
     .from("dinners")
-    .select("created_by, club_id, status, target_date, title, winning_restaurant_place_id")
+    .select("created_by, club_id, status, target_date, timezone, title, winning_restaurant_place_id")
     .eq("id", dinnerId)
     .single();
   if (!dinner) return { error: "Dinner not found." };
@@ -138,7 +152,7 @@ export async function markOneOffCompleted({ dinnerId }: { dinnerId: string }): P
 
   const { data: dinner } = await supabase
     .from("dinners")
-    .select("created_by, club_id, title, winning_restaurant_place_id, reservation_datetime, target_date")
+    .select("created_by, club_id, title, winning_restaurant_place_id, reservation_datetime, target_date, timezone")
     .eq("id", dinnerId)
     .single();
   if (!dinner) return { error: "Dinner not found." };
@@ -169,6 +183,7 @@ async function sendOneOffRatingPromptEmails({
     winning_restaurant_place_id: string | null;
     reservation_datetime: string | null;
     target_date: string | null;
+    timezone: string | null;
   };
 }) {
   const supabase = await createClient();
@@ -189,9 +204,7 @@ async function sendOneOffRatingPromptEmails({
   const ratingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dinners/${dinnerId}`;
   const dinnerName = dinner.title ?? "Dinner";
   const dateIso = dinner.reservation_datetime ?? dinner.target_date;
-  const dinnerDate = dateIso
-    ? new Date(dateIso).toLocaleDateString("en-US", { month: "long", day: "numeric" })
-    : new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const dinnerDate = formatInZone(dateIso ?? new Date().toISOString(), dinner.timezone, { month: "long", day: "numeric" });
 
   type RsvpRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
   const eligible = (rsvps as RsvpRow[]).filter(
@@ -221,6 +234,7 @@ async function sendOneOffConfirmedEmails({
     title: string | null;
     winning_restaurant_place_id: string | null;
     target_date: string | null;
+    timezone: string | null;
   };
 }) {
   const supabase = await createClient();
@@ -243,10 +257,10 @@ async function sendOneOffConfirmedEmails({
   const restaurantAddress = restaurant?.address ?? "";
   const dateIso = dinner.target_date;
   const dinnerDate = dateIso
-    ? new Date(dateIso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+    ? formatInZone(dateIso, dinner.timezone, { weekday: "long", month: "long", day: "numeric" })
     : "TBD";
   const dinnerTime = dateIso
-    ? new Date(dateIso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    ? formatInZone(dateIso, dinner.timezone, { hour: "numeric", minute: "2-digit" })
     : "TBD";
 
   type RsvpRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
@@ -405,6 +419,7 @@ export async function deleteDinnerComment({ commentId }: { commentId: string }):
 export async function confirmReservation({
   dinnerId,
   reservationDatetime,
+  timezone,
   partySize,
   platform,
   confirmationNumber,
@@ -412,6 +427,7 @@ export async function confirmReservation({
 }: {
   dinnerId: string;
   reservationDatetime: string;
+  timezone: string | null;
   partySize: number;
   platform: Platform | null;
   confirmationNumber: string | null;
@@ -442,6 +458,7 @@ export async function confirmReservation({
     .update({
       status: "confirmed",
       reservation_datetime: new Date(reservationDatetime).toISOString(),
+      timezone: validTimeZone(timezone),
       party_size: partySize,
       reservation_platform: platform,
       confirmation_number: confirmationNumber || null,
@@ -453,19 +470,21 @@ export async function confirmReservation({
   if (updateError) throw new Error(updateError.message);
 
   // Fire emails in the background — don't block the response
-  sendConfirmationEmails({ dinnerId, clubId: dinner.club_id, reservationDatetime, partySize, winningPlaceId });
+  sendConfirmationEmails({ dinnerId, clubId: dinner.club_id, reservationDatetime, timezone, partySize, winningPlaceId });
 }
 
 async function sendConfirmationEmails({
   dinnerId,
   clubId,
   reservationDatetime,
+  timezone,
   partySize,
   winningPlaceId,
 }: {
   dinnerId: string;
   clubId: string;
   reservationDatetime: string;
+  timezone: string | null;
   partySize: number;
   winningPlaceId: string | null;
 }) {
@@ -487,16 +506,8 @@ async function sendConfirmationEmails({
 
   if (!restaurant || !members) return;
 
-  const dt = new Date(reservationDatetime);
-  const dinnerDate = dt.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-  const dinnerTime = dt.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const dinnerDate = formatInZone(reservationDatetime, timezone, { weekday: "long", month: "long", day: "numeric" });
+  const dinnerTime = formatInZone(reservationDatetime, timezone, { hour: "numeric", minute: "2-digit" });
   const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
 
   type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
@@ -616,7 +627,7 @@ async function sendRatingPromptEmails({ dinnerId, clubId }: { dinnerId: string; 
 
   const { data: dinner } = await supabase
     .from("dinners")
-    .select("winning_restaurant_place_id, reservation_datetime, title, theme_cuisine, theme_neighborhood, theme_vibe")
+    .select("winning_restaurant_place_id, reservation_datetime, timezone, title, theme_cuisine, theme_neighborhood, theme_vibe")
     .eq("id", dinnerId)
     .single();
 
@@ -633,9 +644,7 @@ async function sendRatingPromptEmails({ dinnerId, clubId }: { dinnerId: string; 
 
   const ratingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
   const name = dinnerLabel(dinner);
-  const dinnerDate = dinner.reservation_datetime
-    ? new Date(dinner.reservation_datetime).toLocaleDateString("en-US", { month: "long", day: "numeric" })
-    : new Date().toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  const dinnerDate = formatInZone(dinner.reservation_datetime ?? new Date().toISOString(), dinner.timezone, { month: "long", day: "numeric" });
 
   type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
   const eligibleMembers = (members as MemberRow[])
@@ -786,10 +795,11 @@ export async function lockDate({
   const cohost = await getIsCohost(dinnerId, user.id, supabase);
   if (dinner.created_by !== user.id && !cohost) return { error: "Only the dinner host can lock a date." };
   if (dinner.planning_stage !== "date_voting") return { error: "Not in date voting stage." };
+  if (!DATE_ONLY.test(date)) return { error: "Invalid date." };
 
   const { error: dinnerError } = await supabase
     .from("dinners")
-    .update({ target_date: date, planning_stage: "restaurant_voting", voting_open: true })
+    .update({ target_date: dateOnlyToTimestamp(date), planning_stage: "restaurant_voting", voting_open: true })
     .eq("id", dinnerId);
   if (dinnerError) return { error: "Failed to lock date." };
 
@@ -855,7 +865,7 @@ async function sendDateLockedEmails({ dinnerId, clubId, date }: { dinnerId: stri
 
   const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
   const dinnerName = dinnerLabel(dinner);
-  const lockedDate = new Date(date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const lockedDate = formatTargetDay(date, { weekday: "long", month: "long", day: "numeric" });
 
   type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
   const eligibleMembers = (members as MemberRow[])
@@ -890,7 +900,7 @@ async function sendRestaurantPickedEmails({ dinnerId, clubId, placeId }: { dinne
   const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
   const dinnerName = dinnerLabel(dinner);
   const lockedDate = dinner.target_date
-    ? new Date(dinner.target_date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+    ? formatTargetDay(dinner.target_date, { weekday: "long", month: "long", day: "numeric" })
     : "TBD";
 
   type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };

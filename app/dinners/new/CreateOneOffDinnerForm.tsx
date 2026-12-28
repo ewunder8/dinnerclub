@@ -8,6 +8,7 @@ import { Search } from "lucide-react";
 import { FOOD_EMOJIS } from "@/lib/emojis";
 import ShareActions from "@/components/ShareActions";
 import { generateInviteToken, getInviteExpiry } from "@/lib/utils";
+import { browserTimeZone } from "@/lib/timezone";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -246,6 +247,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
         emoji: selectedEmoji,
         planning_stage: "restaurant_voting",
         target_date: targetDate,
+        timezone: browserTimeZone(),
         winning_restaurant_place_id: selectedRestaurant.place_id,
         voting_open: false,
         suggestion_mode: "members",

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { postOpenSeat, requestSeat, respondToSeatRequest } from "./open-seats-actions";
+import LocalDate from "@/components/LocalDate";
+import { browserTimeZone } from "@/lib/timezone";
 
 type Request = {
   id: string;
@@ -21,6 +23,7 @@ type OpenSeat = {
   restaurant_name: string;
   place_id: string | null;
   reservation_datetime: string;
+  timezone: string | null;
   seats_available: number;
   note: string | null;
   status: "open" | "closed";
@@ -41,15 +44,6 @@ type SearchResult = {
   name: string;
   address: string | null;
 };
-
-function formatDateTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  }) + " at " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
 
 function timeAgo(ts: string): string {
   const secs = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
@@ -138,6 +132,7 @@ function PostForm({ clubId, clubCity, onPosted }: { clubId: string; clubCity: st
       clubId,
       restaurantName: restaurantName.trim(),
       reservationDatetime: reservation_datetime,
+      timezone: browserTimeZone(),
       seatsAvailable: seats,
       note: note.trim() || null,
     });
@@ -302,7 +297,7 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-ink text-sm truncate">{seat.restaurant_name}</p>
-          <p className="text-xs text-ink-muted mt-0.5">{formatDateTime(seat.reservation_datetime)}</p>
+          <p className="text-xs text-ink-muted mt-0.5"><LocalDate iso={seat.reservation_datetime} timeZone={seat.timezone} options={{ weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>
           <p className="text-xs text-ink-muted">
             {seat.seats_available} seat{seat.seats_available !== 1 ? "s" : ""} · Posted by {seat.poster_name}
             {confirmedCount > 0 && ` · ${confirmedCount} confirmed`}

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { getCountdown } from "@/lib/countdown";
+import { resolveTimeZone } from "@/lib/timezone";
 import { isInviteExpired } from "@/lib/utils";
 import NavUser from "@/components/NavUser";
 import InstallBanner from "@/components/InstallBanner";
@@ -56,11 +57,11 @@ export default async function DashboardPage() {
   // Confirmed open seat requests — guest sees these as upcoming
   const { data: rawConfirmedSeats } = await supabase
     .from("open_seat_requests")
-    .select("id, open_seats ( id, restaurant_name, reservation_datetime, club_id, created_by )")
+    .select("id, open_seats ( id, restaurant_name, reservation_datetime, timezone, club_id, created_by )")
     .eq("user_id", user.id)
     .eq("status", "confirmed");
 
-  type ConfirmedSeat = { id: string; restaurant_name: string; reservation_datetime: string; club_id: string };
+  type ConfirmedSeat = { id: string; restaurant_name: string; reservation_datetime: string; timezone: string | null; club_id: string };
   const confirmedSeats: ConfirmedSeat[] = (rawConfirmedSeats ?? [])
     .map((r) => r.open_seats as unknown as ConfirmedSeat | null)
     .filter((s): s is ConfirmedSeat =>
@@ -75,20 +76,20 @@ export default async function DashboardPage() {
   const [{ data: rawOneOffCreated }, { data: rawOneOffRsvps }] = await Promise.all([
     supabase
       .from("dinners")
-      .select("id, title, emoji, status, target_date, planning_stage, winning_restaurant_place_id")
+      .select("id, title, emoji, status, target_date, timezone, planning_stage, winning_restaurant_place_id")
       .is("club_id", null)
       .eq("created_by", user.id)
       .in("status", ["polling", "seeking_reservation", "waitlisted", "confirmed"])
       .order("target_date", { ascending: true }),
     adminClient
       .from("rsvps")
-      .select("dinner_id, dinners ( id, title, emoji, status, target_date, planning_stage, winning_restaurant_place_id, created_by, club_id )")
+      .select("dinner_id, dinners ( id, title, emoji, status, target_date, timezone, planning_stage, winning_restaurant_place_id, created_by, club_id )")
       .eq("user_id", user.id)
       .not("dinner_id", "is", null),
   ]);
 
   // Merge and deduplicate one-off dinners
-  type OneOffDinner = { id: string; title: string | null; emoji: string | null; status: string; target_date: string | null; planning_stage: string; winning_restaurant_place_id: string | null; created_by?: string | null; club_id?: string | null };
+  type OneOffDinner = { id: string; title: string | null; emoji: string | null; status: string; target_date: string | null; timezone: string | null; planning_stage: string; winning_restaurant_place_id: string | null; created_by?: string | null; club_id?: string | null };
   const oneOffMap = new Map<string, OneOffDinner>();
   for (const d of rawOneOffCreated ?? []) oneOffMap.set(d.id, d as OneOffDinner);
   for (const r of rawOneOffRsvps ?? []) {
@@ -103,7 +104,7 @@ export default async function DashboardPage() {
     clubIds.length > 0
       ? supabase
           .from("dinners")
-          .select("id, club_id, status, voting_open, planning_stage, title, theme_cuisine, theme_neighborhood, reservation_datetime, winning_restaurant_place_id, created_at")
+          .select("id, club_id, status, voting_open, planning_stage, title, theme_cuisine, theme_neighborhood, reservation_datetime, timezone, winning_restaurant_place_id, created_at")
           .in("club_id", clubIds)
           .in("status", ["confirmed", "polling", "seeking_reservation", "waitlisted"])
           .order("reservation_datetime", { ascending: true })
@@ -300,7 +301,7 @@ export default async function DashboardPage() {
               {upcoming.map((dinner) => {
                 const club = clubMap[dinner.club_id!];
                 const restaurantName = dinner.winning_restaurant_place_id ? restaurantMap[dinner.winning_restaurant_place_id] : null;
-                const countdown = getCountdown(dinner.reservation_datetime!);
+                const countdown = getCountdown(dinner.reservation_datetime!, resolveTimeZone(dinner.timezone));
                 return (
                   <Link key={dinner.id} href={`/clubs/${dinner.club_id!}/dinners/${dinner.id}`}
                     className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
@@ -315,7 +316,7 @@ export default async function DashboardPage() {
                     <div className="text-right shrink-0">
                       <p className="text-xs font-bold text-citrus-dark">{countdown.label}</p>
                       <p className="text-xs text-ink-muted mt-0.5">
-                        <LocalDate iso={dinner.reservation_datetime!} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
+                        <LocalDate iso={dinner.reservation_datetime!} timeZone={dinner.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
                       </p>
                     </div>
                   </Link>
@@ -332,7 +333,7 @@ export default async function DashboardPage() {
                       <div>
                         <p className="font-semibold text-ink text-sm">{dinner.title ?? "Dinner"}</p>
                         <p className="text-xs text-ink-muted mt-0.5">
-                          <LocalDate iso={dinner.target_date!} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
+                          <LocalDate iso={dinner.target_date!} timeZone={dinner.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
                         </p>
                       </div>
                     </div>
@@ -343,7 +344,7 @@ export default async function DashboardPage() {
                 );
               })}
               {confirmedSeats.map((seat) => {
-                const countdown = getCountdown(seat.reservation_datetime);
+                const countdown = getCountdown(seat.reservation_datetime, resolveTimeZone(seat.timezone));
                 return (
                   <Link key={seat.id} href={`/clubs/${seat.club_id}`}
                     className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
@@ -358,7 +359,7 @@ export default async function DashboardPage() {
                     <div className="text-right shrink-0">
                       <p className="text-xs font-bold text-citrus-dark">{countdown.label}</p>
                       <p className="text-xs text-ink-muted mt-0.5">
-                        <LocalDate iso={seat.reservation_datetime} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
+                        <LocalDate iso={seat.reservation_datetime} timeZone={seat.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
                       </p>
                     </div>
                   </Link>

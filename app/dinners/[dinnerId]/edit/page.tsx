@@ -60,7 +60,7 @@ export default async function EditOneOffDinnerPage({
         <h2 className="font-sans text-xl font-bold text-ink mb-6">Edit dinner</h2>
         <EditDinnerDetails
           dinnerId={params.dinnerId}
-          initial={{ title: dinner.title ?? null, targetDate: dinner.target_date ?? null }}
+          initial={{ title: dinner.title ?? null, targetDate: dinner.target_date ?? null, timezone: dinner.timezone }}
           isOneOff
           showEmojiPicker
           initialEmoji={dinner.emoji ?? null}

@@ -59,7 +59,7 @@ export default async function ClubPage({
   // Fetch dinners for this club
   const { data: dinners } = await supabase
     .from("dinners")
-    .select("id, status, planning_stage, created_at, winning_restaurant_place_id, title, theme_cuisine, theme_neighborhood, reservation_datetime, target_date")
+    .select("id, status, planning_stage, created_at, winning_restaurant_place_id, title, theme_cuisine, theme_neighborhood, reservation_datetime, target_date, timezone")
     .eq("club_id", params.id)
     .order("created_at", { ascending: false });
 
@@ -133,6 +133,7 @@ export default async function ClubPage({
     restaurant_name: s.restaurant_name,
     place_id: s.place_id,
     reservation_datetime: s.reservation_datetime,
+    timezone: s.timezone,
     seats_available: s.seats_available,
     note: s.note,
     status: s.status as "open" | "closed",
@@ -150,7 +151,7 @@ export default async function ClubPage({
   // Fetch confirmed open seat requests for current user (show as upcoming dinners)
   const { data: rawConfirmedSeats } = await supabase
     .from("open_seat_requests")
-    .select("id, open_seats ( restaurant_name, reservation_datetime )")
+    .select("id, open_seats ( restaurant_name, reservation_datetime, timezone )")
     .eq("user_id", user.id)
     .eq("status", "confirmed");
 
@@ -162,9 +163,10 @@ export default async function ClubPage({
         id: r.id,
         restaurantName: seat.restaurant_name as string,
         reservationDatetime: seat.reservation_datetime as string,
+        timezone: seat.timezone as string | null,
       };
     })
-    .filter(Boolean) as { id: string; restaurantName: string; reservationDatetime: string }[];
+    .filter(Boolean) as { id: string; restaurantName: string; reservationDatetime: string; timezone: string | null }[];
 
   // Owners can always invite; members only when the club allows it (also enforced by RLS)
   const canInvite = isOwner || (club as any).members_can_invite;

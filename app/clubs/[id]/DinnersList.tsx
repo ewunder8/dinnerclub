@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import LocalDate from "@/components/LocalDate";
 
 type Dinner = {
   id: string;
@@ -11,6 +12,7 @@ type Dinner = {
   theme_cuisine: string | null;
   theme_neighborhood: string | null;
   reservation_datetime: string | null;
+  timezone: string | null;
   created_at: string;
 };
 
@@ -18,6 +20,7 @@ type ConfirmedSeat = {
   id: string;
   restaurantName: string;
   reservationDatetime: string;
+  timezone: string | null;
 };
 
 type Props = {
@@ -62,10 +65,7 @@ export default function DinnersList({ dinners, clubId, restaurantNameMap, confir
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-xs bg-citrus/15 text-citrus-dark font-semibold px-2 py-0.5 rounded-full">Open seat</span>
               <p className="text-xs text-ink-muted">
-                {new Date(seat.reservationDatetime).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
+                <LocalDate iso={seat.reservationDatetime} timeZone={seat.timezone} options={{ month: "short", day: "numeric" }} />
               </p>
             </div>
           </div>
@@ -92,10 +92,7 @@ export default function DinnersList({ dinners, clubId, restaurantNameMap, confir
               <p className="font-semibold text-ink text-sm">{label}</p>
               <p className="text-xs text-ink-muted mt-0.5 capitalize">
                 {dinner.status.replace(/_/g, " ")} ·{" "}
-                {new Date(dateStr).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
+                <LocalDate iso={dateStr} timeZone={dinner.timezone} options={{ month: "short", day: "numeric" }} />
               </p>
             </div>
             <span className="text-ink-muted text-sm">→</span>

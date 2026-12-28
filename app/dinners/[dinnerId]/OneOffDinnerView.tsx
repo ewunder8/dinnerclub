@@ -11,6 +11,7 @@ import DinnerComments from "@/app/clubs/[id]/dinners/[dinnerId]/DinnerComments";
 import type { DinnerComment } from "@/app/clubs/[id]/dinners/[dinnerId]/DinnerComments";
 import EditDinnerDetails from "@/app/clubs/[id]/dinners/[dinnerId]/EditDinnerDetails";
 import { buildDinnerCalendarEvent, downloadICSFile, generateGoogleCalendarURL } from "@/lib/calendar";
+import LocalDate from "@/components/LocalDate";
 
 type RsvpWithUser = RSVP & { users: User };
 
@@ -26,13 +27,6 @@ type Props = {
   appUrl: string;
   userCity: string | null;
 };
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", {
-    weekday: "long", month: "long", day: "numeric",
-  }) + " at " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-}
 
 export default function OneOffDinnerView({
   dinner,
@@ -105,6 +99,7 @@ export default function OneOffDinnerView({
               initial={{
                 title: dinner.title ?? null,
                 targetDate: dinner.target_date ?? null,
+                timezone: dinner.timezone,
               }}
               isOneOff
               initialRestaurant={restaurant ? { place_id: restaurant.place_id, name: restaurant.name } : null}
@@ -130,7 +125,7 @@ export default function OneOffDinnerView({
             <p className="text-sm text-ink-muted mt-0.5">{restaurant.address}</p>
           )}
           {dinner.target_date && (
-            <p className="text-sm font-semibold text-ink mt-2">📅 {formatDateTime(dinner.target_date)}</p>
+            <p className="text-sm font-semibold text-ink mt-2">📅 <LocalDate iso={dinner.target_date} timeZone={dinner.timezone} options={{ weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>
           )}
           <div className="flex gap-2 mt-4">
             <a

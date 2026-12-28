@@ -21,6 +21,7 @@ import EditDinnerDetails from "./EditDinnerDetails";
 import DinnerComments from "./DinnerComments";
 import type { DinnerComment } from "./DinnerComments";
 import { extractCuisineFromTypes } from "@/lib/places";
+import { formatTargetDay } from "@/lib/timezone";
 
 type PollDate = { id: string; proposed_date: string };
 
@@ -93,9 +94,8 @@ function formatDateShort(dateStr: string) {
 }
 
 function formatDateLong(iso: string) {
-  // target_date is a full ISO timestamp
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  // target_date is a plain day for club dinners, so it reads the same in every zone
+  return formatTargetDay(iso, { weekday: "long", month: "long", day: "numeric" });
 }
 
 function StageTracker({

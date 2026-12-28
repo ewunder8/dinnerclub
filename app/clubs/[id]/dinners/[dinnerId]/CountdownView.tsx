@@ -86,9 +86,9 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
   const [countdown, setCountdown] = useState<ReturnType<typeof getCountdown> | null>(null);
   const [formattedTime, setFormattedTime] = useState<string | null>(null);
   useEffect(() => {
-    setCountdown(getCountdown(dinner.reservation_datetime!));
-    setFormattedTime(formatReservationTime(dinner.reservation_datetime!));
-  }, [dinner.reservation_datetime]);
+    setCountdown(getCountdown(dinner.reservation_datetime!, dinner.timezone));
+    setFormattedTime(formatReservationTime(dinner.reservation_datetime!, dinner.timezone));
+  }, [dinner.reservation_datetime, dinner.timezone]);
 
   const styles = countdown ? URGENCY_STYLES[countdown.urgency] : URGENCY_STYLES.far;
 
