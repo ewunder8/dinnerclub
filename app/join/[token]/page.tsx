@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
+import LinkProblem from "@/components/LinkProblem";
 import { loginPath } from "@/lib/return-path";
 
 // This page is what people see when they click an invite link
@@ -40,7 +41,14 @@ export default async function JoinPage(props: {
 
   // Token expired
   if (isInviteExpired(invite.expires_at) || invite.status !== "active") {
-    return <ExpiredInvite clubName={invite.clubs?.name} />;
+    const askForNew = invite.clubs?.name ? ` Ask a member of ${invite.clubs.name} to send you a fresh one.` : "";
+    return (
+      <LinkProblem
+        emoji="⏰"
+        title="This link has expired"
+        message={`Invite links are valid for 30 days.${askForNew}`}
+      />
+    );
   }
 
   const club = invite.clubs;
@@ -105,35 +113,6 @@ export default async function JoinPage(props: {
 
       {/* Expiry */}
       <p className="text-white/25 text-xs mt-6">Valid until {expiryLabel}</p>
-    </main>
-  );
-}
-
-// Shown when the invite link has expired
-function ExpiredInvite({ clubName }: { clubName?: string }) {
-  return (
-    <main className="min-h-screen bg-slate flex flex-col items-center justify-center p-6">
-      <p className="font-sans text-xl font-extrabold text-white/40 mb-12">
-        dinner<span className="text-citrus">club</span>
-      </p>
-      <div className="w-full max-w-sm bg-snow rounded-3xl p-10 text-center shadow-2xl">
-        <div className="w-16 h-16 bg-citrus/10 rounded-full flex items-center justify-center text-3xl mx-auto mb-5">
-          ⏰
-        </div>
-        <h2 className="font-sans text-2xl font-bold mb-3">
-          This link has expired
-        </h2>
-        <p className="text-ink-muted text-sm leading-relaxed mb-6">
-          Invite links are valid for 30 days.
-          {clubName && ` Ask a member of ${clubName} to send you a fresh one.`}
-        </p>
-        <a
-          href="/"
-          className="block w-full bg-slate text-white text-center font-bold py-3 rounded-xl hover:bg-slate-light transition-colors"
-        >
-          Go to dinnerclub
-        </a>
-      </div>
     </main>
   );
 }

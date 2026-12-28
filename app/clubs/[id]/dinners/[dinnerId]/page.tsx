@@ -30,6 +30,8 @@ import EditDinnerDetails from "./EditDinnerDetails";
 import DinnerPlanningView from "./DinnerPlanningView";
 import CoHostManager from "./CoHostManager";
 import LocalDate from "@/components/LocalDate";
+import LinkProblem from "@/components/LinkProblem";
+import { loginPath } from "@/lib/return-path";
 import { formatTargetDay } from "@/lib/timezone";
 
 // ─── Shared nav ──────────────────────────────────────────────
@@ -67,7 +69,7 @@ export default async function DinnerPage(props: {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  if (!user) redirect(loginPath(`/clubs/${params.id}/dinners/${params.dinnerId}`));
 
   // Fetch membership + user profile in parallel
   const [{ data: membership }, { data: profile }] = await Promise.all([
@@ -82,7 +84,17 @@ export default async function DinnerPage(props: {
 
   const displayName = profile?.name || user.email || "?";
 
-  if (!membership) notFound();
+  // Same screen whether or not the club exists, so it gives nothing away
+  if (!membership) {
+    return (
+      <LinkProblem
+        emoji="🔒"
+        title="You need an invite to see this dinner."
+        message="Ask whoever sent it for an invite link."
+        action={{ href: "/dashboard", label: "Go to your dashboard" }}
+      />
+    );
+  }
 
   const isOwner = membership.role === "owner";
 
