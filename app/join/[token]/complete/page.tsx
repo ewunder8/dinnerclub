@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { isInviteExpired } from "@/lib/utils";
 
@@ -14,8 +15,12 @@ export default async function JoinCompletePage({
 
   if (!user) redirect(`/auth/login?next=/join/${params.token}/complete`);
 
+  // Admin client: RLS hides invites from non-members and blocks direct joins,
+  // so the token is validated here before anyone is added.
+  const admin = createAdminClient();
+
   // Look up the invite
-  const { data: invite } = await supabase
+  const { data: invite } = await admin
     .from("invite_links")
     .select("id, club_id, expires_at, status, used_count")
     .eq("token", params.token)
@@ -29,7 +34,7 @@ export default async function JoinCompletePage({
   const clubId = invite.club_id;
 
   // Check if already a member
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from("club_members")
     .select("id")
     .eq("club_id", clubId)
@@ -38,17 +43,21 @@ export default async function JoinCompletePage({
 
   if (!existing) {
     // Add them as a member
-    await supabase.from("club_members").insert({
+    const { error: joinError } = await admin.from("club_members").insert({
       club_id: clubId,
       user_id: user.id,
       role: "member",
     });
+    // 23505 = already a member (e.g. the link was opened twice at once)
+    if (joinError && joinError.code !== "23505") throw new Error("Failed to join club");
 
     // Increment used_count
-    await supabase
-      .from("invite_links")
-      .update({ used_count: invite.used_count + 1 })
-      .eq("id", invite.id);
+    if (!joinError) {
+      await admin
+        .from("invite_links")
+        .update({ used_count: invite.used_count + 1 })
+        .eq("id", invite.id);
+    }
   }
 
   redirect(`/clubs/${clubId}`);

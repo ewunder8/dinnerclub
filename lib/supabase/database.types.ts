@@ -191,10 +191,12 @@ export type Database = {
           token: string;
           expires_at: string;
           used_count: number;
+          invited_email: string | null;
           status: "active" | "expired" | "revoked";
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["invite_links"]["Row"], "id" | "created_at" | "used_count" | "dinner_id"> & {
+        Insert: Omit<Database["public"]["Tables"]["invite_links"]["Row"], "id" | "created_at" | "used_count" | "dinner_id" | "invited_email"> & {
+          invited_email?: string | null;
           dinner_id?: string | null;
         };
         Update: Partial<Omit<Database["public"]["Tables"]["invite_links"]["Row"], "id" | "created_at">>;

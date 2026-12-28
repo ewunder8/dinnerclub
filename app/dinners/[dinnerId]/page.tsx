@@ -241,7 +241,8 @@ export default async function OneOffDinnerPage({
     dinner.created_by
       ? supabase.from("users").select("name, email, avatar_url").eq("id", dinner.created_by).single()
       : Promise.resolve({ data: null }),
-    supabase.from("invite_links")
+    // Admin client: RLS only shows invites to the creator, but guests can share the link too
+    adminClient.from("invite_links")
       .select("token")
       .eq("dinner_id", params.dinnerId)
       .eq("status", "active")

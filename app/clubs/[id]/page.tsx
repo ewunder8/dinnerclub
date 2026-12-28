@@ -166,6 +166,9 @@ export default async function ClubPage({
     })
     .filter(Boolean) as { id: string; restaurantName: string; reservationDatetime: string }[];
 
+  // Owners can always invite; members only when the club allows it (also enforced by RLS)
+  const canInvite = isOwner || (club as any).members_can_invite;
+
   // Fetch active, non-expired invite link — auto-generate one if none exists
   let { data: invite } = await supabase
     .from("invite_links")
@@ -177,7 +180,7 @@ export default async function ClubPage({
     .limit(1)
     .maybeSingle();
 
-  if (!invite) {
+  if (!invite && canInvite) {
     const { generateInviteToken, getInviteExpiry } = await import("@/lib/utils");
     const token = generateInviteToken();
     const expiresAt = getInviteExpiry().toISOString();
@@ -249,7 +252,7 @@ export default async function ClubPage({
             </Link>
 
             {/* Invite friends — second priority for new clubs */}
-            {(isOwner || (club as any).members_can_invite) && (
+            {canInvite && invite && (
               <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-black/5">
                   <h3 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Invite friends</h3>
@@ -352,7 +355,7 @@ export default async function ClubPage({
             })()}
 
             {/* Invite Friends */}
-            {(isOwner || (club as any).members_can_invite) && (
+            {canInvite && invite && (
               <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-black/5">
                   <h3 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Invite friends</h3>

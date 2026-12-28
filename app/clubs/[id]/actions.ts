@@ -50,7 +50,6 @@ export async function emailInvite({ to, token }: { to: string; token: string }) 
     .update({ invited_email: email })
     .eq("token", token);
 
-  // TODO: in-app notification — notify the invitee inside the app when they next log in
   await sendInviteToClub({
     to: email,
     inviterName: inviter?.name ?? "A friend",
