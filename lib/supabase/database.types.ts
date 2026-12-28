@@ -485,7 +485,8 @@ export type Database = {
           types: string[] | null;
           cached_at: string;
         };
-        Insert: Database["public"]["Tables"]["restaurant_cache"]["Row"];
+        Insert: Pick<Database["public"]["Tables"]["restaurant_cache"]["Row"], "place_id" | "name"> &
+          Partial<Database["public"]["Tables"]["restaurant_cache"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["restaurant_cache"]["Row"]>;
         Relationships: [];
       };

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { saveRestaurant } from "@/lib/restaurant-cache";
 import { cn } from "@/lib/utils";
 import { Search, Check, X } from "lucide-react";
 import ShareActions from "@/components/ShareActions";
@@ -478,31 +479,8 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
 
     // 4. Seed restaurant poll_options (if any were selected)
     if (selectedRestaurants.length > 0) {
-      // Ensure restaurants are in cache (ignoreDuplicates = no-op for existing rows)
       for (const r of selectedRestaurants) {
-        await supabase
-          .from("restaurant_cache")
-          .upsert(
-            {
-              place_id: r.place_id,
-              name: r.name,
-              address: r.address,
-              lat: null,
-              lng: null,
-              phone: null,
-              website: null,
-              price_level: r.price_level,
-              rating: null,
-              reservation_url: null,
-              reservation_platform: null,
-              photo_urls: null,
-              hours: null,
-              beli_url: null,
-              types: null,
-              cached_at: new Date().toISOString(),
-            },
-            { onConflict: "place_id", ignoreDuplicates: true }
-          );
+        await saveRestaurant(supabase, r);
       }
 
       const { error: optionsError } = await supabase.from("poll_options").insert(

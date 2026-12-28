@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { saveRestaurant } from "@/lib/restaurant-cache";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 import { FOOD_EMOJIS } from "@/lib/emojis";
@@ -214,28 +215,8 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
     const [y, m] = selectedDate.split("-").map(Number);
     const autoTitle = dinnerName.trim() || `Dinner · ${new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`;
 
-    // 1. Ensure restaurant is in cache (ignoreDuplicates = no-op if already there)
-    await supabase.from("restaurant_cache").upsert(
-      {
-        place_id: selectedRestaurant.place_id,
-        name: selectedRestaurant.name,
-        address: selectedRestaurant.address,
-        lat: null, lng: null, phone: null, website: null,
-        price_level: selectedRestaurant.price_level,
-        rating: selectedRestaurant.rating,
-        reservation_url: null, reservation_platform: null,
-        photo_urls: null, hours: null, beli_url: null,
-        types: null, cached_at: new Date().toISOString(),
-      },
-      { onConflict: "place_id", ignoreDuplicates: true }
-    );
-
-    // Update Beli URL separately (upsert above is a no-op if row exists)
-    if (beliUrl.trim()) {
-      await supabase.from("restaurant_cache")
-        .update({ beli_url: beliUrl.trim() })
-        .eq("place_id", selectedRestaurant.place_id);
-    }
+    // 1. Ensure restaurant is in cache
+    await saveRestaurant(supabase, selectedRestaurant, beliUrl.trim());
 
     // 2. Create the dinner row
     const { data: dinner, error: dinnerError } = await supabase

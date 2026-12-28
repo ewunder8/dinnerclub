@@ -8,6 +8,7 @@ import type { User } from "@/lib/supabase/database.types";
 import { toast } from "sonner";
 import { SUPPORTED_CITIES } from "@/lib/editorial";
 import { FOOD_EMOJIS } from "@/lib/emojis";
+import { EMAIL_PREFERENCES } from "@/lib/email-preferences";
 
 type Props = {
   user: User;
@@ -41,7 +42,7 @@ export default function ProfileForm({ user }: Props) {
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailNotifs, setEmailNotifs] = useState<Record<string, boolean>>(
-    user.email_notifications ?? { reservation_confirmed: true, dinner_reminder: true, voting_open: true, rating_prompt: true, open_seat_posted: true, open_seat_update: true, dinner_cancelled: true }
+    user.email_notifications ?? {}
   );
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -263,19 +264,11 @@ export default function ProfileForm({ user }: Props) {
       <div>
         <label className="block text-sm font-semibold text-ink mb-3">Email notifications</label>
         <div className="flex flex-col gap-2">
-          {[
-            { key: "reservation_confirmed", label: "Reservation confirmed", desc: "When a club dinner is confirmed" },
-            { key: "dinner_reminder",        label: "Dinner reminder",       desc: "The day before your dinner" },
-            { key: "voting_open",            label: "Voting open",           desc: "When voting opens on a dinner" },
-            { key: "rating_prompt",          label: "Dinner rating prompt",  desc: "When a dinner wraps up and ratings open" },
-            { key: "open_seat_posted",       label: "Open seat available",   desc: "When a club member posts a spare seat" },
-            { key: "open_seat_update",       label: "Seat request updates",  desc: "Requests on your seat, or replies to yours" },
-            { key: "dinner_cancelled",       label: "Dinner cancelled",      desc: "When an upcoming dinner is cancelled" },
-          ].map(({ key, label, desc }) => (
+          {EMAIL_PREFERENCES.map(({ key, label, desc }) => (
             <button
               key={key}
               type="button"
-              onClick={() => setEmailNotifs((prev) => ({ ...prev, [key]: !prev[key] }))}
+              onClick={() => setEmailNotifs((prev) => ({ ...prev, [key]: prev[key] === false }))}
               className="flex items-center justify-between w-full border border-slate/20 rounded-xl px-4 py-3 bg-surface hover:border-slate/40 transition-colors text-left"
             >
               <div>

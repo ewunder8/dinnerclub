@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { saveRestaurant } from "@/lib/restaurant-cache";
 import type { PlaceSearchResult } from "@/app/api/places/search/route";
 
 type WishlistItem = {
@@ -100,22 +101,10 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
 
     const supabase = createClient();
 
-    const { error: cacheError } = await supabase.from("restaurant_cache").upsert({
-      place_id: selected.place_id,
-      name: selected.name,
-      address: selected.address,
-      lat: selected.lat,
-      lng: selected.lng,
-      price_level: selected.price_level,
-      rating: selected.rating,
-      phone: null, website: null, reservation_url: null,
-      reservation_platform: null, photo_urls: null, hours: null,
-      types: selected.types, beli_url: parsedBeliUrl,
-      cached_at: new Date().toISOString(),
-    });
+    const { error: cacheError } = await saveRestaurant(supabase, selected, parsedBeliUrl);
 
     if (cacheError) {
-      setError(`Cache error: ${cacheError.message}`);
+      setError(`Cache error: ${cacheError}`);
       setSubmitting(false);
       return;
     }
