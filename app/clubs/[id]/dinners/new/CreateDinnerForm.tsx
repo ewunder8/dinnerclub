@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { saveRestaurant } from "@/lib/restaurant-cache";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
+import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { cn } from "@/lib/utils";
 import { Search, Check, X } from "lucide-react";
 import ShareActions from "@/components/ShareActions";
@@ -15,15 +17,6 @@ type SeededRestaurant = {
   place_id: string;
   name: string;
   address: string | null;
-  price_level: number | null;
-};
-
-type SearchResult = {
-  place_id: string;
-  name: string;
-  address: string | null;
-  price_level: number | null;
-  rating: number | null;
 };
 
 type ClubMember = { userId: string; name: string };
@@ -247,8 +240,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
   const [suggestionsFetched, setSuggestionsFetched] = useState(false);
   const [selectedRestaurants, setSelectedRestaurants] = useState<SeededRestaurant[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
+  const { results: searchResults, searching, error: searchError } = useRestaurantSearch(searchQuery, clubCity);
 
   // Step 3: created dinner data for the confirmation preview
   const [createdDinnerId, setCreatedDinnerId] = useState<string | null>(null);
@@ -303,13 +295,12 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
     if (freshIds.length > 0) {
       const { data: cached } = await supabase
         .from("restaurant_cache")
-        .select("place_id, name, address, price_level")
+        .select("place_id, name, address")
         .in("place_id", freshIds);
       found = (cached ?? []).map((r) => ({
         place_id: r.place_id,
         name: r.name,
         address: r.address,
-        price_level: r.price_level,
       }));
     }
 
@@ -318,30 +309,6 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
     setSuggestionsFetched(true);
     setSuggestionsLoading(false);
   }
-
-  // ── Debounced restaurant search ────────────────────────────────
-
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      return;
-    }
-    const t = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const params = new URLSearchParams({ q: searchQuery });
-        if (clubCity) params.set("city", clubCity);
-        const res = await fetch(`/api/places/search?${params}`);
-        const json = await res.json();
-        setSearchResults(json.places ?? []);
-      } catch {
-        // non-fatal
-      } finally {
-        setSearching(false);
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [searchQuery, clubCity]);
 
   // ── Toggle helpers ─────────────────────────────────────────────
 
@@ -364,12 +331,11 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
     });
   }
 
-  function selectFromSearch(r: SearchResult) {
+  function selectFromSearch(r: PlaceSearchResult) {
     const sr: SeededRestaurant = {
       place_id: r.place_id,
       name: r.name,
       address: r.address,
-      price_level: r.price_level,
     };
     setSuggestions((prev) =>
       prev.find((x) => x.place_id === r.place_id) ? prev : [...prev, sr]
@@ -378,7 +344,6 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
       prev.find((x) => x.place_id === r.place_id) ? prev : [...prev, sr]
     );
     setSearchQuery("");
-    setSearchResults([]);
   }
 
   // ── Submit (fires between Step 2 and Step 3) ───────────────────
@@ -680,6 +645,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
               </div>
             )}
           </div>
+          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
 
           {error && <p className="text-red-500 text-sm mb-4 mt-4">{error}</p>}
 

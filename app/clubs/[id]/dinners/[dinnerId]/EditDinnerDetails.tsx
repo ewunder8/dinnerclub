@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
+import type { PlaceSearchResult } from "@/app/api/places/search/route";
 import { cn } from "@/lib/utils";
 import { Calendar, Pencil, Search } from "lucide-react";
 import { FOOD_EMOJIS } from "@/lib/emojis";
@@ -11,14 +13,6 @@ import { updateDinnerDetails, addCohost, removeCohost } from "./actions";
 import { browserTimeZone, formatInZone, isoToZonedInput, validTimeZone, zonedTimeToIso } from "@/lib/timezone";
 
 type CoHost = { userId: string; name: string };
-
-type Restaurant = {
-  place_id: string;
-  name: string;
-  address: string | null;
-  price_level: number | null;
-  rating: number | null;
-};
 
 type Props = {
   dinnerId: string;
@@ -83,8 +77,7 @@ export default function EditDinnerDetails({
   const [restaurant, setRestaurant] = useState<{ place_id: string; name: string } | null>(initialRestaurant ?? null);
   const [beliUrl, setBeliUrl] = useState(initialBeliUrl ?? "");
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<Restaurant[]>([]);
-  const [searching, setSearching] = useState(false);
+  const { results: searchResults, searching, error: searchError } = useRestaurantSearch(searchQuery, userCity);
 
   const [cohostLoading, setCohostLoading] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -100,27 +93,9 @@ export default function EditDinnerDetails({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Debounced restaurant search
-  useEffect(() => {
-    if (!searchQuery.trim()) { setSearchResults([]); return; }
-    const t = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const params = new URLSearchParams({ q: searchQuery });
-      if (userCity) params.set("city", userCity);
-      const res = await fetch(`/api/places/search?${params}`);
-        const json = await res.json();
-        setSearchResults(json.places ?? []);
-      } catch { /* non-fatal */ }
-      finally { setSearching(false); }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [searchQuery]);
-
-  function selectRestaurant(r: Restaurant) {
+  function selectRestaurant(r: PlaceSearchResult) {
     setRestaurant({ place_id: r.place_id, name: r.name });
     setSearchQuery("");
-    setSearchResults([]);
   }
 
   const handleSave = async () => {
@@ -300,6 +275,7 @@ export default function EditDinnerDetails({
               </div>
             )}
           </div>
+          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
         </div>
       )}
 

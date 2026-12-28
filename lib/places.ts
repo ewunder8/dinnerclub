@@ -10,18 +10,19 @@ import type { Json, RestaurantCache } from "@/lib/supabase/database.types";
 const PLACES_API_BASE = "https://places.googleapis.com/v1";
 const CACHE_TTL_HOURS = 48;
 
-// Field masks for search endpoints (each field needs "places." prefix)
+// Google bills a request at the rate of its most expensive field. Leaving price and
+// rating out of searches makes the free monthly allowance 5,000 instead of 1,000.
+// (each field needs "places." prefix)
 const SEARCH_FIELD_MASK = [
   "id",
   "displayName",
   "formattedAddress",
   "location",
-  "priceLevel",
-  "rating",
   "types",
 ].map((f) => `places.${f}`).join(",");
 
-// Fields for full place detail lookups (no prefix — single place endpoint)
+// Fields for full place detail lookups (no prefix — single place endpoint).
+// Only what normalizePlaceData saves.
 const DETAIL_FIELDS = [
   "id",
   "displayName",
@@ -31,11 +32,7 @@ const DETAIL_FIELDS = [
   "websiteUri",
   "priceLevel",
   "rating",
-  "userRatingCount",
   "currentOpeningHours",
-  "photos",
-  "reservable",
-  "editorialSummary",
   "types",
 ].join(",");
 

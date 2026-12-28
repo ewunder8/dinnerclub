@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
 import { saveRestaurant } from "@/lib/restaurant-cache";
 import { toast } from "sonner";
 import type { PlaceSearchResult } from "@/app/api/places/search/route";
@@ -26,42 +27,16 @@ type Props = {
   clubCity?: string | null;
 };
 
-const PRICE_LABELS: Record<number, string> = { 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };
-
 function AddForm({ clubId, clubCity, onAdded }: { clubId: string; clubCity?: string | null; onAdded: () => void }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlaceSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<PlaceSearchResult | null>(null);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (selected) return;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (query.trim().length < 2) { setResults([]); return; }
-
-    debounceRef.current = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const cityParam = clubCity ? `&city=${encodeURIComponent(clubCity)}` : "";
-        const res = await fetch(`/api/places/search?q=${encodeURIComponent(query.trim())}${cityParam}`);
-        const data = await res.json();
-        setResults(data.places ?? []);
-      } catch {
-        setResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 400);
-
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [query, selected]);
+  const { results, searching, error: searchError } = useRestaurantSearch(selected ? "" : query, clubCity);
 
   const handleClear = () => {
-    setSelected(null); setQuery(""); setResults([]); setNote(""); setError(null);
+    setSelected(null); setQuery(""); setNote(""); setError(null);
   };
 
   const handleSubmit = async () => {
@@ -118,29 +93,23 @@ function AddForm({ clubId, clubCity, onAdded }: { clubId: string; clubCity?: str
             {results.map((place) => (
               <button
                 key={place.place_id}
-                onClick={() => { setSelected(place); setQuery(place.name); setResults([]); }}
+                onClick={() => { setSelected(place); setQuery(place.name); }}
                 className="w-full text-left px-4 py-3 hover:bg-surface transition-colors border-b border-black/5 last:border-0"
               >
                 <p className="font-semibold text-ink text-sm">{place.name}</p>
-                <p className="text-xs text-ink-muted truncate mt-0.5">
-                  {[place.address, place.price_level ? PRICE_LABELS[place.price_level] : null, place.rating ? `★ ${place.rating}` : null].filter(Boolean).join(" · ")}
-                </p>
+                {place.address && <p className="text-xs text-ink-muted truncate mt-0.5">{place.address}</p>}
               </button>
             ))}
           </div>
         )}
       </div>
+      {searchError && <p className="text-red-500 text-sm">{searchError}</p>}
 
       {selected && (
         <>
           <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
             <p className="font-semibold text-ink text-sm">{selected.name}</p>
             {selected.address && <p className="text-xs text-ink-muted mt-0.5 truncate">{selected.address}</p>}
-            {(selected.price_level || selected.rating) && (
-              <p className="text-xs text-ink-muted mt-0.5">
-                {[selected.price_level ? PRICE_LABELS[selected.price_level] : null, selected.rating ? `★ ${selected.rating}` : null].filter(Boolean).join(" · ")}
-              </p>
-            )}
           </div>
           <input
             type="text"

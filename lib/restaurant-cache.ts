@@ -7,8 +7,6 @@ type PickedRestaurant = {
   address: string | null;
   lat?: number | null;
   lng?: number | null;
-  price_level?: number | null;
-  rating?: number | null;
   types?: string[] | null;
 };
 
@@ -20,11 +18,11 @@ export async function saveRestaurant(
   restaurant: PickedRestaurant,
   beliUrl?: string | null
 ): Promise<{ error?: string }> {
-  const { place_id, name, address, lat, lng, price_level, rating, types } = restaurant;
+  const { place_id, name, address, lat, lng, types } = restaurant;
 
   const { error } = await supabase.from("restaurant_cache").upsert(
     {
-      place_id, name, address, lat, lng, price_level, rating, types,
+      place_id, name, address, lat, lng, types,
       // Partial data is stale from the start, so the next lookup completes it
       cached_at: new Date(0).toISOString(),
     },

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRestaurantSearch } from "@/lib/use-restaurant-search";
 import { saveRestaurant } from "@/lib/restaurant-cache";
 import type { PlaceSearchResult } from "@/app/api/places/search/route";
 
@@ -18,60 +19,29 @@ type Props = {
   clubCity?: string | null;
 };
 
-const PRICE_LABELS: Record<number, string> = { 1: "$", 2: "$$", 3: "$$$", 4: "$$$$" };
-
 export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PlaceSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState<PlaceSearchResult | null>(null);
   const [note, setNote] = useState("");
   const [beliUrl, setBeliUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (selected) return;
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (query.trim().length < 2) { setResults([]); return; }
-
-    debounceRef.current = setTimeout(async () => {
-      setSearching(true);
-      setError(null);
-      try {
-        const cityParam = clubCity ? `&city=${encodeURIComponent(clubCity)}` : "";
-        const res = await fetch(`/api/places/search?q=${encodeURIComponent(query.trim())}${cityParam}`);
-        const data = await res.json();
-        setResults(data.places ?? []);
-      } catch (e) {
-        setError(`Search failed: ${e instanceof Error ? e.message : "unknown error"}`);
-        setResults([]);
-      } finally {
-        setSearching(false);
-      }
-    }, 400);
-
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [query, selected]);
+  const { results, searching, error: searchError } = useRestaurantSearch(selected ? "" : query, clubCity);
 
   const handleSelect = (place: PlaceSearchResult) => {
     setSelected(place);
     setQuery(place.name);
-    setResults([]);
   };
 
   const handleSelectFromWishlist = (item: WishlistItem) => {
-    setSelected({ place_id: item.place_id, name: item.name, address: item.address, lat: null, lng: null, price_level: null, rating: null, types: null });
+    setSelected({ place_id: item.place_id, name: item.name, address: item.address, lat: null, lng: null, types: null });
     setQuery(item.name);
-    setResults([]);
   };
 
   const handleClear = () => {
     setSelected(null);
     setQuery("");
-    setResults([]);
     setNote("");
     setBeliUrl("");
     setError(null);
@@ -187,9 +157,7 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
                   className="w-full text-left px-4 py-3 hover:bg-surface transition-colors border-b border-black/5 last:border-0"
                 >
                   <p className="font-semibold text-ink text-sm">{place.name}</p>
-                  <p className="text-xs text-ink-muted truncate mt-0.5">
-                    {[place.address, place.price_level ? PRICE_LABELS[place.price_level] : null, place.rating ? `★ ${place.rating}` : null].filter(Boolean).join(" · ")}
-                  </p>
+                  {place.address && <p className="text-xs text-ink-muted truncate mt-0.5">{place.address}</p>}
                 </button>
               ))}
             </div>
@@ -197,14 +165,14 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
         </div>
       )}
 
+      {searchError && <p className="text-red-500 text-sm">{searchError}</p>}
+
       {/* Selected restaurant */}
       {selected && (
         <div className="bg-green-50 border border-green-300 rounded-xl px-4 py-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-semibold text-ink text-sm">{selected.name}</p>
-            <p className="text-xs text-ink-muted mt-0.5">
-              {[selected.address, selected.price_level ? PRICE_LABELS[selected.price_level] : null, selected.rating ? `★ ${selected.rating}` : null].filter(Boolean).join(" · ")}
-            </p>
+            {selected.address && <p className="text-xs text-ink-muted mt-0.5">{selected.address}</p>}
           </div>
           <button onClick={handleClear} className="text-ink-muted hover:text-ink text-lg leading-none shrink-0">×</button>
         </div>
