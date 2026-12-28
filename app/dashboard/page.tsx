@@ -11,7 +11,16 @@ import Link from "next/link";
 import { isSupportedCity } from "@/lib/editorial";
 import LocalDate from "@/components/LocalDate";
 
-export default async function DashboardPage() {
+const INVITE_ERRORS: Record<string, string> = {
+  invite_expired: "That invite link has expired or was replaced. Ask your friend to send you a new one.",
+  invalid_invite: "That invite link isn't for a club. Ask your friend to send you a new one.",
+};
+
+export default async function DashboardPage(props: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const searchParams = await props.searchParams;
+  const inviteError = searchParams.error ? INVITE_ERRORS[searchParams.error] : undefined;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -233,6 +242,12 @@ export default async function DashboardPage() {
       <InstallBanner />
 
       <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
+
+        {inviteError && (
+          <p role="alert" className="bg-citrus/8 border border-citrus/20 rounded-2xl px-5 py-4 text-sm text-ink">
+            {inviteError}
+          </p>
+        )}
 
         {/* ── Pending invitations ── */}
         {pendingInvites.length > 0 && (

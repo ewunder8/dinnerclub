@@ -1,30 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { copyToClipboard, shareViaNative } from "@/lib/sharing";
 import { refreshInviteLink } from "./actions";
 
 export default function InviteButton({
   token: initialToken,
   expiresAt: initialExpiresAt,
   clubId,
+  clubName,
 }: {
   token: string;
   expiresAt: string;
   clubId: string;
+  clubName: string;
 }) {
   const [token, setToken] = useState(initialToken);
   const [expiresAt, setExpiresAt] = useState(initialExpiresAt);
   const [refreshing, setRefreshing] = useState(false);
+  // Only known in the browser, so it's checked after the first render
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://dinnerclub.app";
   const inviteUrl = `${appUrl}/join/${token}`;
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(inviteUrl);
+    if (!(await copyToClipboard(inviteUrl))) {
+      toast.error("Couldn't copy the link");
+      return;
+    }
     const expiryDate = new Date(expiresAt).toLocaleDateString("en-US", { month: "long", day: "numeric" });
     toast.success("Link copied!", { description: `Valid until ${expiryDate}` });
   };
+
+  const handleShare = () =>
+    shareViaNative({ title: clubName, text: `Join ${clubName} on dinnerclub!`, url: inviteUrl });
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -53,6 +65,14 @@ export default function InviteButton({
           Copy link
         </button>
       </div>
+      {canShare && (
+        <button
+          onClick={handleShare}
+          className="w-full bg-citrus text-slate text-sm font-bold py-3 rounded-xl hover:bg-citrus/90 transition-colors"
+        >
+          Share invite
+        </button>
+      )}
       <button
         onClick={handleRefresh}
         disabled={refreshing}

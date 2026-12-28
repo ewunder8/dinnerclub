@@ -262,7 +262,7 @@ export default async function ClubPage(props: {
                   <p className="text-sm text-ink-muted mb-3">
                     Anyone with this link can join.
                   </p>
-                  <InviteButton token={invite.token} expiresAt={invite.expires_at} clubId={params.id} />
+                  <InviteButton token={invite.token} expiresAt={invite.expires_at} clubId={params.id} clubName={club.name} />
                   <EmailInviteForm token={invite.token} />
                 </div>
               </section>
@@ -365,7 +365,7 @@ export default async function ClubPage(props: {
                   <p className="text-sm text-ink-muted mb-3">
                     Anyone with this link can join.
                   </p>
-                  <InviteButton token={invite.token} expiresAt={invite.expires_at} clubId={params.id} />
+                  <InviteButton token={invite.token} expiresAt={invite.expires_at} clubId={params.id} clubName={club.name} />
                   <EmailInviteForm token={invite.token} />
                 </div>
               </section>

@@ -49,6 +49,7 @@ export async function GET(request: Request) {
     }
   }
 
-  // Auth failed
-  return NextResponse.redirect(`${origin}/auth/login?error=auth_failed`);
+  // Auth failed, e.g. the email link was opened in a different browser than the sign-up.
+  // Keep the destination so logging in still leads to the invite.
+  return NextResponse.redirect(`${origin}/auth/login?error=auth_failed&next=${encodeURIComponent(next)}`);
 }

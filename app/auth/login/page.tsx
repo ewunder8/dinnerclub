@@ -20,7 +20,7 @@ function LoginForm() {
 
   const urlError = searchParams.get("error");
   const ERROR_MESSAGES: Record<string, string> = {
-    auth_failed: "Authentication failed. Please try again.",
+    auth_failed: "That didn't sign you in. If you just confirmed your email, log in to continue.",
     invite_expired: "That invite link has expired. Ask for a new one.",
   };
 
@@ -62,13 +62,16 @@ function LoginForm() {
     setError(null);
 
     if (isSignUp) {
+      // Same base URL as the other sign-in links: Supabase only accepts addresses on its
+      // allowlist, and quietly sends everyone else to the home page without their invite
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+        options: { emailRedirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent(next)}` },
       });
       if (error) setError(error.message);
-      else router.push(`/auth/check-email?email=${encodeURIComponent(email)}`);
+      else router.push(`/auth/check-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(error.message);

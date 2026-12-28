@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
 import { isInviteExpired } from "@/lib/utils";
+import { joinClubFromInvite } from "@/lib/join-club";
 
 // Called after login/signup when joining via invite link.
 // Adds the user to the club and redirects to the club page.
@@ -32,32 +33,14 @@ export default async function JoinCompletePage(props: {
   if (!invite.club_id) redirect("/dashboard?error=invalid_invite");
   const clubId = invite.club_id;
 
-  // Check if already a member
-  const { data: existing } = await admin
-    .from("club_members")
-    .select("id")
-    .eq("club_id", clubId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (!existing) {
-    // Add them as a member
-    const { error: joinError } = await admin.from("club_members").insert({
-      club_id: clubId,
-      user_id: user.id,
-      role: "member",
-    });
-    // 23505 = already a member (e.g. the link was opened twice at once)
-    if (joinError && joinError.code !== "23505") throw new Error("Failed to join club");
-
-    // Increment used_count
-    if (!joinError) {
-      await admin
-        .from("invite_links")
-        .update({ used_count: invite.used_count + 1 })
-        .eq("id", invite.id);
-    }
+  // Someone who confirmed their email but never finished setting up has no profile
+  // yet, and can't be added to a club until they do. Onboarding sends them back here.
+  const { data: profile } = await admin.from("users").select("name").eq("id", user.id).maybeSingle();
+  if (!profile?.name) {
+    redirect(`/onboarding?next=${encodeURIComponent(`/join/${params.token}/complete`)}`);
   }
+
+  await joinClubFromInvite(admin, { invite, clubId, userId: user.id });
 
   redirect(`/clubs/${clubId}`);
 }

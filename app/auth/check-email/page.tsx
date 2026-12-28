@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 function CheckEmailContent() {
   const searchParams = useSearchParams();
   const email = searchParams.get("email");
+  const next = searchParams.get("next") ?? "/dashboard";
 
   return (
     <main className="min-h-screen bg-snow flex items-center justify-center p-6">
@@ -34,7 +35,7 @@ function CheckEmailContent() {
 
         <p className="text-ink-faint text-xs mt-6">
           Wrong email?{" "}
-          <a href="/auth/login?signup=1" className="text-citrus-dark font-semibold">
+          <a href={`/auth/login?signup=1&next=${encodeURIComponent(next)}`} className="text-citrus-dark font-semibold">
             Go back
           </a>
         </p>

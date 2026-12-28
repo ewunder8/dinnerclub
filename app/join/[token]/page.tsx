@@ -67,7 +67,7 @@ export default async function JoinPage(props: {
             {club?.emoji} {club?.name}
           </h1>
           <p className="text-white/50 text-sm mb-6">
-            {members.length} members · {club?.city}
+            {members.length} {members.length === 1 ? "member" : "members"}{club?.city ? ` · ${club.city}` : ""}
           </p>
 
           {/* Member avatars */}
