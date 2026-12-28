@@ -3,11 +3,10 @@ import { redirect } from "next/navigation";
 
 // Landing point after implicit-flow OAuth (tokens processed client-side).
 // Session is already in cookies — just do the onboarding check and redirect.
-export default async function SessionCheckPage({
-  searchParams,
-}: {
-  searchParams: { next?: string };
+export default async function SessionCheckPage(props: {
+  searchParams: Promise<{ next?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 

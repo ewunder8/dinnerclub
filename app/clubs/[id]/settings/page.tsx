@@ -7,11 +7,10 @@ import TransferOwnershipButton from "./TransferOwnershipButton";
 import MembersCanInviteToggle from "./MembersCanInviteToggle";
 import OpenSeatsToggle from "./OpenSeatsToggle";
 
-export default async function ClubSettingsPage({
-  params,
-}: {
-  params: { id: string };
+export default async function ClubSettingsPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 

@@ -20,11 +20,10 @@ const DIETARY_EMOJI: Record<string, string> = {
   "No beef": "🚫🥩",
 };
 
-export default async function UserProfilePage({
-  params,
-}: {
-  params: { id: string };
+export default async function UserProfilePage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");

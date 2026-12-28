@@ -6,11 +6,10 @@ import { notFound, redirect } from "next/navigation";
 // This page is what people see when they click an invite link
 // foodclub.app/join/abc123
 // Shows club preview and CTA to join
-export default async function JoinPage({
-  params,
-}: {
-  params: { token: string };
+export default async function JoinPage(props: {
+  params: Promise<{ token: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
 
   // If already logged in, skip straight to completing the join

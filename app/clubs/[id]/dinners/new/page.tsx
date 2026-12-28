@@ -2,11 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import CreateDinnerForm from "./CreateDinnerForm";
 
-export default async function NewDinnerPage({
-  params,
-}: {
-  params: { id: string };
+export default async function NewDinnerPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 

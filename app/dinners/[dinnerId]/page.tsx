@@ -37,7 +37,8 @@ function Nav({
   );
 }
 
-export async function generateMetadata({ params }: { params: { dinnerId: string } }) {
+export async function generateMetadata(props: { params: Promise<{ dinnerId: string }> }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: dinner } = await supabase
     .from("dinners")
@@ -50,11 +51,10 @@ export async function generateMetadata({ params }: { params: { dinnerId: string 
   return { title: `${label} | DinnerClub` };
 }
 
-export default async function OneOffDinnerPage({
-  params,
-}: {
-  params: { dinnerId: string };
+export default async function OneOffDinnerPage(props: {
+  params: Promise<{ dinnerId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 

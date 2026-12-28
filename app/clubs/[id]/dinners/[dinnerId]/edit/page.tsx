@@ -4,11 +4,10 @@ import Link from "next/link";
 import NavUser from "@/components/NavUser";
 import EditDinnerDetails from "../EditDinnerDetails";
 
-export default async function EditClubDinnerPage({
-  params,
-}: {
-  params: { id: string; dinnerId: string };
+export default async function EditClubDinnerPage(props: {
+  params: Promise<{ id: string; dinnerId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");

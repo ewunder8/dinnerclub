@@ -16,11 +16,10 @@ import ActiveDinnerCard from "./ActiveDinnerCard";
 import ActivityFeed from "./ActivityFeed";
 import DinnersList from "./DinnersList";
 
-export default async function ClubPage({
-  params,
-}: {
-  params: { id: string };
+export default async function ClubPage(props: {
+  params: Promise<{ id: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 

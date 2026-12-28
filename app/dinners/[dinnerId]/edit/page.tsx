@@ -5,11 +5,10 @@ import Link from "next/link";
 import NavUser from "@/components/NavUser";
 import EditDinnerDetails from "@/app/clubs/[id]/dinners/[dinnerId]/EditDinnerDetails";
 
-export default async function EditOneOffDinnerPage({
-  params,
-}: {
-  params: { dinnerId: string };
+export default async function EditOneOffDinnerPage(props: {
+  params: Promise<{ dinnerId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");

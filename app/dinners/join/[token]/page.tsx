@@ -4,11 +4,10 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import LocalDate from "@/components/LocalDate";
 
-export default async function JoinOneOffDinnerPage({
-  params,
-}: {
-  params: { token: string };
+export default async function JoinOneOffDinnerPage(props: {
+  params: Promise<{ token: string }>;
 }) {
+  const params = await props.params;
   const admin = createAdminClient();
 
   const { data: invite } = await admin

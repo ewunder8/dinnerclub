@@ -22,11 +22,10 @@ const LABELS: Record<string, string> = {
   dinner_cancelled: "Dinner cancelled",
 };
 
-export default async function UnsubscribePage({
-  searchParams,
-}: {
-  searchParams: { uid?: string; key?: string; sig?: string };
+export default async function UnsubscribePage(props: {
+  searchParams: Promise<{ uid?: string; key?: string; sig?: string }>;
 }) {
+  const searchParams = await props.searchParams;
   const { uid, key, sig } = searchParams;
 
   const isValid =

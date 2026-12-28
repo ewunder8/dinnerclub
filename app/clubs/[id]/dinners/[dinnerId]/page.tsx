@@ -58,11 +58,10 @@ function Nav({
 }
 
 // ─── Page ─────────────────────────────────────────────────────
-export default async function DinnerPage({
-  params,
-}: {
-  params: { id: string; dinnerId: string };
+export default async function DinnerPage(props: {
+  params: Promise<{ id: string; dinnerId: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const {
     data: { user },

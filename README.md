@@ -10,7 +10,7 @@ Coordinate dinners with your crew — poll restaurants, book reservations, rate 
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend + API | Next.js 14 (App Router) |
+| Frontend + API | Next.js 15 (App Router) |
 | Database + Auth + Storage | Supabase (Postgres) |
 | Hosting | Vercel |
 | Restaurant Data | Google Places API |

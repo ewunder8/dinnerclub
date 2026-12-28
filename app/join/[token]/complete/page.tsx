@@ -5,11 +5,10 @@ import { isInviteExpired } from "@/lib/utils";
 
 // Called after login/signup when joining via invite link.
 // Adds the user to the club and redirects to the club page.
-export default async function JoinCompletePage({
-  params,
-}: {
-  params: { token: string };
+export default async function JoinCompletePage(props: {
+  params: Promise<{ token: string }>;
 }) {
+  const params = await props.params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
