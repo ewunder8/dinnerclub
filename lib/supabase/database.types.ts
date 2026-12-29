@@ -42,9 +42,11 @@ export type Database = {
           owner_id: string;
           members_can_invite: boolean;
           open_seats_enabled: boolean;
+          color: "gold" | "tomato" | "olive" | "plum";
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["clubs"]["Row"], "id" | "created_at" | "members_can_invite" | "open_seats_enabled"> & {
+        Insert: Omit<Database["public"]["Tables"]["clubs"]["Row"], "id" | "created_at" | "members_can_invite" | "open_seats_enabled" | "color"> & {
+          color?: "gold" | "tomato" | "olive" | "plum";
           members_can_invite?: boolean;
           open_seats_enabled?: boolean;
         };
