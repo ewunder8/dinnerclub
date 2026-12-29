@@ -1,5 +1,5 @@
 // Rules for the link people share for a club dinner: /join/<invite token>/<dinner id>.
-// No imports, so the tests can load this file directly.
+import { answersToText, type NightAnswers } from "@/lib/nights";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -83,9 +83,13 @@ export function dinnerLinkPath(token: string, dinnerId: string): string {
   return `/join/${encodeURIComponent(token)}/${encodeURIComponent(dinnerId)}`;
 }
 
-/** Opening this page joins the club, so only ever link to it with a plain <a>. */
-export function joinCompletePath(token: string, dinnerId: string): string {
-  return `/join/${encodeURIComponent(token)}/complete?dinner=${encodeURIComponent(dinnerId)}`;
+/**
+ * Opening this page joins the club, so only ever link to it with a plain <a>.
+ * Answers given before joining go along in the address and are saved after it.
+ */
+export function joinCompletePath(token: string, dinnerId: string, answers: NightAnswers = {}): string {
+  const text = answersToText(answers);
+  return `/join/${encodeURIComponent(token)}/complete?dinner=${encodeURIComponent(dinnerId)}${text && `&answers=${text}`}`;
 }
 
 /** Links get opened days after they're sent, so don't share one that's about to expire. */

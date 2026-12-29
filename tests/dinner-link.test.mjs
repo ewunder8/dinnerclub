@@ -51,6 +51,11 @@ test("paths", () => {
   assert.equal(dinnerLinkPath("abc", "../x?y"), "/join/abc/..%2Fx%3Fy");
 });
 
+test("answers ride along to the join page", () => {
+  assert.equal(joinCompletePath("tok", "d1", { "2027-01-08": "yes" }), "/join/tok/complete?dinner=d1&answers=2027-01-08-yes");
+  assert.equal(joinCompletePath("tok", "d1", {}), "/join/tok/complete?dinner=d1");
+});
+
 test("an invite with under 7 days left is renewed before sharing", () => {
   assert.equal(inviteNeedsRenewal("2027-01-12T17:59:00Z", now), true);
   assert.equal(inviteNeedsRenewal("2027-01-12T18:01:00Z", now), false);
