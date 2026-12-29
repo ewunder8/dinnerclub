@@ -24,7 +24,7 @@ export function useFacePreview(face: Face): string | null {
 }
 
 /** Nothing is uploaded here: the screen does that when they save. */
-export default function FacePicker({ face, onChange }: { face: Face; onChange: (face: Face) => void }) {
+export default function FacePicker({ face, onChange, googlePhoto }: { face: Face; onChange: (face: Face) => void; googlePhoto?: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -39,6 +39,7 @@ export default function FacePicker({ face, onChange }: { face: Face; onChange: (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <button type="button" onClick={() => input.current?.click()} className={cn(plainButton, "w-auto")}>Upload a photo</button>
+        {googlePhoto && face !== googlePhoto && <button type="button" onClick={() => onChange(googlePhoto)} className={textLink}>Use my Google photo</button>}
         {face !== null && <button type="button" onClick={() => onChange(null)} className={textLink}>Use my initials</button>}
       </div>
       <input

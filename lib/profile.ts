@@ -98,3 +98,15 @@ export function usualPicks(places: { types: string[] | null; price_level: number
   const price = prices.length > 0 ? formatPriceLevel(Math.round(prices.reduce((sum, p) => sum + p, 0) / prices.length)) : "";
   return [...[...kinds].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([kind]) => kind), ...(price ? [`Usually ${price}`] : [])];
 }
+
+/** The furthest setup question someone can be on, given what they've answered */
+export const setupStep = ({ name, city }: { name: string; city: string }) => (!name.trim() ? 1 : !city.trim() ? 2 : 3);
+
+/** The columns a new person's card saves, or what's missing */
+export function cleanSetup(input: { name?: unknown; city?: unknown; face?: unknown }, { googlePhoto, photoFolder }: { googlePhoto: string | null; photoFolder: string }) {
+  const name = tidy(input.name, MAX_NAME);
+  const city = tidy(input.city, MAX_CITY);
+  if (!name) return { error: "Your card needs a name." };
+  if (!city) return { error: "Your card needs a city." };
+  return { profile: { name, city, avatar_url: cleanFace(input.face, { avatarUrl: googlePhoto, photoFolder }) } };
+}

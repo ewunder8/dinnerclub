@@ -1,41 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import MessagePage from "@/components/MessagePage";
+import { mainButton, textLink } from "@/components/styles";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { console.error(error); }, [error]);
   return (
-    <main className="min-h-screen bg-surface flex flex-col items-center justify-center p-6 text-center">
-      <p className="text-6xl mb-6">😬</p>
-      <h1 className="font-sans text-4xl font-black text-ink mb-3">
-        Something went wrong
-      </h1>
-      <p className="text-ink-muted text-sm mb-8 max-w-xs">
-        An unexpected error occurred. Try again or head back to the dashboard.
-      </p>
-      <div className="flex gap-3">
-        <button
-          onClick={reset}
-          className="bg-slate text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-light transition-colors"
-        >
-          Try again
-        </button>
-        <a
-          href="/dashboard"
-          className="border border-black/10 text-ink font-semibold py-3 px-6 rounded-xl hover:border-black/25 transition-colors"
-        >
-          Dashboard
-        </a>
-      </div>
-    </main>
+    <MessagePage title="This didn't load" message="Nothing is lost. Check your connection, then try again.">
+      <button type="button" onClick={reset} className={mainButton}>Try again</button>
+      <a href="/dashboard" className={textLink}>Go to the dashboard</a>
+    </MessagePage>
   );
 }

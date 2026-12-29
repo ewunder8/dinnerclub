@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
+import { cn, isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
 import ClubCard, { CardFaces } from "@/components/ClubCard";
+import BottomBar from "@/components/BottomBar";
 import LinkProblem from "@/components/LinkProblem";
+import LogoBar from "@/components/LogoBar";
+import { mainButton } from "@/components/styles";
 import { loadInvitedClub } from "@/lib/club-link-data";
 import { joinCard } from "@/lib/link-card";
 import { loginPath } from "@/lib/return-path";
@@ -16,9 +19,7 @@ export async function generateMetadata(props: { params: Promise<{ token: string 
   return { title: `${title} | dinnerclub`, description, openGraph: { title, description } };
 }
 
-// This page is what people see when they click an invite link
-// foodclub.app/join/abc123
-// Shows club preview and CTA to join
+// What people see when they open a club's invite link: /join/abc123
 export default async function JoinPage(props: {
   params: Promise<{ token: string }>;
 }) {
@@ -55,7 +56,6 @@ export default async function JoinPage(props: {
     const askForNew = invite.clubs?.name ? ` Ask a member of ${invite.clubs.name} to send you a fresh one.` : "";
     return (
       <LinkProblem
-        emoji="⏰"
         title="This link has expired"
         message={`Invite links are valid for 30 days.${askForNew}`}
       />
@@ -67,37 +67,19 @@ export default async function JoinPage(props: {
   const expiryLabel = getInviteExpiryLabel(invite.expires_at);
 
   return (
-    <main className="min-h-screen bg-slate flex flex-col items-center justify-center p-6">
-      {/* Logo */}
-      <p className="font-sans text-xl font-extrabold text-white/40 mb-12">
-        dinner<span className="text-citrus">club</span>
-      </p>
-
-      <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
-        <div className="p-5 pb-0">
-          <ClubCard name={club?.name ?? "A dinner club"} emoji={club?.emoji} city={club?.city} color={club?.color} heading="h1" intro="You've been invited to join">
-            <CardFaces color={club?.color} names={members.map((m: { name: string }) => m.name)}>
-              {members.length} {members.length === 1 ? "member" : "members"}
-            </CardFaces>
-          </ClubCard>
-        </div>
-
-        {/* Card body */}
-        <div className="p-8">
-          <a
-            href={loginPath(`/join/${params.token}/complete`, { signup: true })}
-            className="block w-full bg-slate text-white text-center font-bold py-4 rounded-xl hover:bg-slate-light transition-colors mb-3"
-          >
-            Join {club?.name} →
-          </a>
-          <p className="text-ink-muted text-xs text-center">
-            You&apos;ll create a free account or log in. Takes 30 seconds.
-          </p>
-        </div>
+    <main className="min-h-dvh bg-surface flex flex-col">
+      <LogoBar />
+      <div className="flex-1 w-full max-w-2xl mx-auto px-5 pt-6 pb-10 flex flex-col gap-5">
+        <ClubCard name={club?.name ?? "A dinner club"} emoji={club?.emoji} city={club?.city} color={club?.color} heading="h1" intro="You're invited to join">
+          <CardFaces color={club?.color} names={members.map((m: { name: string }) => m.name)}>
+            {members.length} {members.length === 1 ? "member" : "members"}
+          </CardFaces>
+        </ClubCard>
+        <p className="text-ink-muted">You&apos;ll make a free account or log in. This invite works until {expiryLabel}.</p>
       </div>
-
-      {/* Expiry */}
-      <p className="text-white/80 text-xs mt-6">Valid until {expiryLabel}</p>
+      <BottomBar>
+        <a href={loginPath(`/join/${params.token}/complete`, { signup: true })} className={cn(mainButton, "[overflow-wrap:anywhere]")}>Join {club?.name ?? "the club"}</a>
+      </BottomBar>
     </main>
   );
 }

@@ -39,7 +39,6 @@ export default async function JoinOneOffDinnerPage(props: {
   if (state === "not_found" || !preview) {
     return (
       <LinkProblem
-        emoji="🔗"
         title="This link doesn't lead to a dinner"
         message="Check that you copied all of it, or ask for a new one."
       />
@@ -47,18 +46,17 @@ export default async function JoinOneOffDinnerPage(props: {
   }
   if (state === "cancelled") {
     return (
-      <LinkProblem emoji="🍽️" title="This dinner was cancelled" message={`Ask ${host} what's next.`} secondary={logIn} />
+      <LinkProblem title="This dinner was cancelled" message={`Ask ${host} what's next.`} secondary={logIn} />
     );
   }
   if (state === "past") {
     return (
-      <LinkProblem emoji="🍽️" title="This dinner already happened" message={`Ask ${host} about the next one.`} secondary={logIn} />
+      <LinkProblem title="This dinner already happened" message={`Ask ${host} about the next one.`} secondary={logIn} />
     );
   }
   if (state === "closed") {
     return (
       <LinkProblem
-        emoji="🔒"
         title="The guest list is closed"
         message={`If you think you should be on it, ask ${host} to let you in.`}
         secondary={logIn}
@@ -67,7 +65,7 @@ export default async function JoinOneOffDinnerPage(props: {
   }
   if (state === "expired") {
     return (
-      <LinkProblem emoji="⏰" title="This link has stopped working" message={`Ask ${host} for a new one.`} secondary={logIn} />
+      <LinkProblem title="This link has stopped working" message={`Ask ${host} for a new one.`} secondary={logIn} />
     );
   }
 

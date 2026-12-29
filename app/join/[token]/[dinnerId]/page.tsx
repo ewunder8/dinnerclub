@@ -41,7 +41,6 @@ export default async function DinnerLinkPage(props: {
   if (state === "invite_ended") {
     return (
       <LinkProblem
-        emoji="⏰"
         title="This link has stopped working"
         message={`Ask a member of ${clubName} for a new one.`}
         secondary={logIn}
@@ -52,7 +51,6 @@ export default async function DinnerLinkPage(props: {
   if (state === "cancelled") {
     return (
       <LinkProblem
-        emoji="🍽️"
         title="This dinner was cancelled"
         message={`Ask a member of ${clubName} what's next.`}
         secondary={logIn}

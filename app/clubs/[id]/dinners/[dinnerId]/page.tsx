@@ -30,7 +30,6 @@ export default async function DinnerPage(props: Props) {
   if (!membership) {
     return (
       <LinkProblem
-        emoji="🔒"
         title="You need an invite to see this dinner."
         message="Ask whoever sent it for an invite link."
         action={{ href: "/dashboard", label: "Go to your dashboard" }}
@@ -70,7 +69,6 @@ export default async function DinnerPage(props: Props) {
     if (dinner.planning_stage === "date_voting" && !poll) {
       return (
         <LinkProblem
-          emoji="🍽️"
           title="This dinner can't be opened anymore."
           message="It was started before dinners worked the way they do now. Plan a new one with your club."
           action={{ href: `/clubs/${clubId}`, label: "Go to your club" }}
