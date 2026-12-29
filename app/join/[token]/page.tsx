@@ -1,10 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getInitials, isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
+import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
-import ClubCard from "@/components/ClubCard";
+import ClubCard, { CardFaces } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
-import { clubColors } from "@/lib/club-colors";
 import { loginPath } from "@/lib/return-path";
 
 // This page is what people see when they click an invite link
@@ -55,7 +54,6 @@ export default async function JoinPage(props: {
 
   const club = invite.clubs;
   const members = club?.club_members?.map((m: { users: { name: string } }) => m.users) || [];
-  const colors = clubColors(club?.color);
   const expiryLabel = getInviteExpiryLabel(invite.expires_at);
 
   return (
@@ -68,21 +66,9 @@ export default async function JoinPage(props: {
       <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
         <div className="p-5 pb-0">
           <ClubCard name={club?.name ?? "A dinner club"} emoji={club?.emoji} city={club?.city} color={club?.color} heading="h1" intro="You've been invited to join">
-            <div className="flex items-center gap-1">
-              {members.slice(0, 5).map((member: { name: string }, i: number) => (
-                <span
-                  key={i}
-                  aria-hidden="true"
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                  style={{ background: colors.face, color: colors.faceText }}
-                >
-                  {getInitials(member.name)}
-                </span>
-              ))}
-              <span className="text-sm ml-2" style={{ color: colors.smallText }}>
-                {members.length} {members.length === 1 ? "member" : "members"}
-              </span>
-            </div>
+            <CardFaces color={club?.color} names={members.map((m: { name: string }) => m.name)}>
+              {members.length} {members.length === 1 ? "member" : "members"}
+            </CardFaces>
           </ClubCard>
         </div>
 

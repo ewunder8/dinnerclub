@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Article } from "@/lib/editorial";
-
-const SOURCE_LABELS: Record<Article["source"], string> = {
-  eater: "Eater",
-  blockclub: "Block Club Eats",
-  resy: "Resy",
-};
+import { SOURCE_NAMES } from "@/lib/news";
 
 function formatRelativeDate(isoString: string): string {
   const date = new Date(isoString);
@@ -96,7 +91,7 @@ export default function EditorialFeed({ city, cityName }: { city: string; cityNa
         <>
           <div className="flex flex-col gap-3">
             {shown.map((article, i) => {
-              const label = SOURCE_LABELS[article.source];
+              const label = SOURCE_NAMES[article.source];
               return (
                 <a
                   key={i}

@@ -1,16 +1,21 @@
-import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { redirect } from "next/navigation";
-import { getCountdown } from "@/lib/countdown";
-import { resolveTimeZone } from "@/lib/timezone";
-import { isInviteExpired } from "@/lib/utils";
-import NavUser from "@/components/NavUser";
-import InstallBanner from "@/components/InstallBanner";
-import ClubTile from "@/components/ClubTile";
-import AcceptInviteButton from "./AcceptInviteButton";
 import Link from "next/link";
-import { newsCity } from "@/lib/news";
-import LocalDate from "@/components/LocalDate";
+import { redirect } from "next/navigation";
+import { Plus } from "lucide-react";
+import BottomBar from "@/components/BottomBar";
+import ClubTile from "@/components/ClubTile";
+import InstallBanner from "@/components/InstallBanner";
+import NavUser from "@/components/NavUser";
+import { mainButton, sectionHeading, textLink } from "@/components/styles";
+import { clubColors } from "@/lib/club-colors";
+import { buildDashboard } from "@/lib/dashboard";
+import { loadDashboardData } from "@/lib/dashboard-data";
+import { hostFirstName } from "@/lib/dinner-link";
+import { newsCity, newsCityName } from "@/lib/news";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import DashboardTop from "./DashboardTop";
+import Headlines from "./Headlines";
+import PlanDinnerButton from "./PlanDinnerButton";
 
 const INVITE_ERRORS: Record<string, string> = {
   invite_expired: "That invite link has expired or was replaced. Ask your friend to send you a new one.",
@@ -27,214 +32,20 @@ export default async function DashboardPage(props: {
 
   if (!user) redirect("/auth/login");
 
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
+  const now = new Date();
+  const [{ data: profile }, data] = await Promise.all([
     supabase.from("users").select("name, avatar_url, city").eq("id", user.id).maybeSingle(),
-    supabase
-      .from("club_members")
-      .select("club_id, role, clubs ( id, name, emoji, city, color, frequency )")
-      .eq("user_id", user.id),
+    loadDashboardData({ supabase, admin: createAdminClient(), user: { id: user.id, email: user.email ?? null }, now }),
   ]);
 
   if (!profile) redirect("/onboarding");
 
-  const clubs = (memberships ?? []).map((m) => m.clubs as {
-    id: string; name: string; emoji: string | null; city: string | null; color: string; frequency: string | null;
-  });
-  const hasEditorialCity = newsCity(profile?.city) !== null;
-
-  const memberClubIds = new Set(clubs.map((c) => c.id));
-
-  // Pending invitations sent to this user's email — use admin client to bypass
-  // RLS on clubs (invited user isn't a member yet so clubs RLS would block the join)
-  const adminClient = createAdminClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: rawInvites } = await (adminClient.from("invite_links") as any)
-    .select("id, club_id, expires_at, status, clubs ( id, name, emoji ), users ( name, email )")
-    .eq("invited_email", user.email!.toLowerCase().trim())
-    .eq("status", "active");
-
-  type PendingInvite = { id: string; club_id: string; expires_at: string; status: string; clubs: { id: string; name: string; emoji: string | null } | null; users: { name: string | null; email: string } | null };
-  const pendingInvites = ((rawInvites ?? []) as PendingInvite[]).filter(
-    (inv) =>
-      !isInviteExpired(inv.expires_at) &&
-      !memberClubIds.has(inv.club_id)
-  );
-
-  const clubIds = clubs.map((c) => c.id);
-  const now = new Date().toISOString();
-  const nowDate = new Date();
-
-  // Confirmed open seat requests — guest sees these as upcoming
-  const { data: rawConfirmedSeats } = await supabase
-    .from("open_seat_requests")
-    .select("id, open_seats ( id, restaurant_name, reservation_datetime, timezone, club_id, created_by )")
-    .eq("user_id", user.id)
-    .eq("status", "confirmed");
-
-  type ConfirmedSeat = { id: string; restaurant_name: string; reservation_datetime: string; timezone: string | null; club_id: string };
-  const confirmedSeats: ConfirmedSeat[] = (rawConfirmedSeats ?? [])
-    .map((r) => r.open_seats as unknown as ConfirmedSeat | null)
-    .filter((s): s is ConfirmedSeat =>
-      s !== null &&
-      (s as ConfirmedSeat & { created_by: string }).created_by !== user.id &&
-      new Date(s.reservation_datetime) > nowDate
-    );
-
-  // One-off dinners: created by user OR user has an RSVP
-  // Use admin client for RSVP+dinners join — RLS on the dinners join can silently drop
-  // rows for guests who joined via invite link (circular RLS dependency on one-off dinners)
-  const [{ data: rawOneOffCreated }, { data: rawOneOffRsvps }] = await Promise.all([
-    supabase
-      .from("dinners")
-      .select("id, title, emoji, status, target_date, timezone, planning_stage, winning_restaurant_place_id")
-      .is("club_id", null)
-      .eq("created_by", user.id)
-      .in("status", ["polling", "seeking_reservation", "waitlisted", "confirmed"])
-      .order("target_date", { ascending: true }),
-    adminClient
-      .from("rsvps")
-      .select("dinner_id, dinners ( id, title, emoji, status, target_date, timezone, planning_stage, winning_restaurant_place_id, created_by, club_id )")
-      .eq("user_id", user.id)
-      .not("dinner_id", "is", null),
-  ]);
-
-  // Merge and deduplicate one-off dinners
-  type OneOffDinner = { id: string; title: string | null; emoji: string | null; status: string; target_date: string | null; timezone: string | null; planning_stage: string; winning_restaurant_place_id: string | null; created_by?: string | null; club_id?: string | null };
-  const oneOffMap = new Map<string, OneOffDinner>();
-  for (const d of rawOneOffCreated ?? []) oneOffMap.set(d.id, d as OneOffDinner);
-  for (const r of rawOneOffRsvps ?? []) {
-    const d = r.dinners as OneOffDinner | null;
-    if (d && !d.club_id && !oneOffMap.has(d.id) && ["polling", "seeking_reservation", "waitlisted", "confirmed"].includes(d.status)) {
-      oneOffMap.set(d.id, d);
-    }
-  }
-  const oneOffDinners = Array.from(oneOffMap.values());
-
-  const [{ data: rawDinners }, { data: rawCompletedDinners }, { data: rawRecentCompleted }] = await Promise.all([
-    clubIds.length > 0
-      ? supabase
-          .from("dinners")
-          .select("id, club_id, status, voting_open, planning_stage, title, theme_cuisine, theme_neighborhood, reservation_datetime, timezone, winning_restaurant_place_id, created_at")
-          .in("club_id", clubIds)
-          .in("status", ["confirmed", "polling", "seeking_reservation", "waitlisted"])
-          .order("reservation_datetime", { ascending: true })
-      : Promise.resolve({ data: [] }),
-    clubIds.length > 0
-      ? supabase
-          .from("dinners")
-          .select("id, club_id, winning_restaurant_place_id, ratings_open_until")
-          .in("club_id", clubIds)
-          .eq("status", "completed")
-          .not("ratings_open_until", "is", null)
-          .gt("ratings_open_until", now)
-      : Promise.resolve({ data: [] }),
-    clubIds.length > 0
-      ? supabase
-          .from("dinners")
-          .select("club_id, created_at")
-          .in("club_id", clubIds)
-          .eq("status", "completed")
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] }),
-  ]);
-
-  const dinners = rawDinners ?? [];
-  const completedDinners = rawCompletedDinners ?? [];
-
-  let unratedDinners: typeof completedDinners = [];
-  if (completedDinners.length > 0) {
-    const { data: myRatings } = await supabase
-      .from("dinner_ratings")
-      .select("dinner_id")
-      .eq("user_id", user.id)
-      .in("dinner_id", completedDinners.map((d) => d.id));
-    const ratedIds = new Set((myRatings ?? []).map((r) => r.dinner_id));
-    unratedDinners = completedDinners.filter((d) => !ratedIds.has(d.id));
-  }
-
-  const allPlaceIds = [
-    ...dinners.filter((d) => d.winning_restaurant_place_id).map((d) => d.winning_restaurant_place_id!),
-    ...unratedDinners.filter((d) => d.winning_restaurant_place_id).map((d) => d.winning_restaurant_place_id!),
-  ];
-
-  const restaurantMap: Record<string, string> = {};
-  if (allPlaceIds.length > 0) {
-    const { data: restaurants } = await supabase
-      .from("restaurant_cache")
-      .select("place_id, name")
-      .in("place_id", Array.from(new Set(allPlaceIds)));
-    for (const r of restaurants ?? []) restaurantMap[r.place_id] = r.name;
-  }
-
-  const clubMap = Object.fromEntries(clubs.map((c) => [c.id, c]));
-
-  // Split dinners into sections
-  const upcoming = dinners.filter(
-    (d) => d.status === "confirmed" && d.reservation_datetime && new Date(d.reservation_datetime) > nowDate
-  );
-  const upcomingOneOffs = oneOffDinners.filter(
-    (d) => d.target_date && new Date(d.target_date) > nowDate
-  );
-  const polls = dinners.filter(
-    (d) => d.status === "polling" || d.status === "seeking_reservation" || d.status === "waitlisted"
-  );
-
-  // Reservation attempt counts for seeking/waitlisted dinners
-  const seekingIds = polls
-    .filter((d) => d.status === "seeking_reservation" || d.status === "waitlisted")
-    .map((d) => d.id);
-  const { data: rawAttempts } = seekingIds.length > 0
-    ? await supabase
-        .from("reservation_attempts")
-        .select("dinner_id, status")
-        .in("dinner_id", seekingIds)
-        .in("status", ["attempting", "succeeded"])
-    : { data: [] as { dinner_id: string; status: string }[] };
-
-  const attemptsMap: Record<string, { attempting: number; succeeded: boolean }> = {};
-  for (const a of rawAttempts ?? []) {
-    if (!attemptsMap[a.dinner_id]) attemptsMap[a.dinner_id] = { attempting: 0, succeeded: false };
-    if (a.status === "attempting") attemptsMap[a.dinner_id].attempting++;
-    if (a.status === "succeeded") attemptsMap[a.dinner_id].succeeded = true;
-  }
-
-  // Most recent completed dinner per club (for frequency nudge)
-  const lastDinnerMap: Record<string, Date> = {};
-  for (const d of rawRecentCompleted ?? []) {
-    if (d.club_id && !lastDinnerMap[d.club_id]) lastDinnerMap[d.club_id] = new Date(d.created_at);
-  }
-
-  function frequencyToDays(f: string): number | null {
-    const s = f.toLowerCase();
-    if ((s.includes("bi") || s.includes("every two") || s.includes("every 2")) && s.includes("week")) return 14;
-    if (s.includes("week")) return 7;
-    if (s.includes("month")) return 30;
-    if (s.includes("quarter")) return 90;
-    return null;
-  }
-
-  function formatDaysSince(days: number): string {
-    if (days < 14) return `${days}d ago`;
-    if (days < 60) return `${Math.round(days / 7)}wk ago`;
-    return `${Math.round(days / 30)}mo ago`;
-  }
-
-  const activeClubIds = new Set([...polls, ...upcoming].map((d) => d.club_id));
-  const overdueMap: Record<string, number> = {};
-  for (const club of clubs) {
-    if (!club.frequency) continue;
-    const days = frequencyToDays(club.frequency);
-    if (!days) continue;
-    if (activeClubIds.has(club.id)) continue;
-    const lastDinner = lastDinnerMap[club.id];
-    if (!lastDinner) continue;
-    const daysSince = Math.floor((nowDate.getTime() - lastDinner.getTime()) / (1000 * 60 * 60 * 24));
-    if (daysSince > days) overdueMap[club.id] = daysSince;
-  }
+  const { card, tasks, upcoming, clubs } = buildDashboard({ now, ...data });
+  const news = newsCity(profile.city);
 
   return (
-    <main className="min-h-screen bg-surface">
-      <nav className="bg-slate px-6 py-4 flex items-center justify-between">
+    <main className="min-h-screen bg-surface flex flex-col">
+      <nav className="bg-slate px-5 py-3.5 flex items-center justify-between">
         <h1 className="font-sans text-2xl font-extrabold tracking-tight text-white">
           dinner<span className="text-citrus">club</span>
         </h1>
@@ -242,326 +53,81 @@ export default async function DashboardPage(props: {
       </nav>
       <InstallBanner />
 
-      <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
-
+      <div className="flex-1 w-full max-w-2xl mx-auto px-5 pt-5 pb-8 flex flex-col gap-7">
         {inviteError && (
-          <p role="alert" className="bg-snow border border-black/8 rounded-2xl px-5 py-4 text-sm text-ink">
-            {inviteError}
-          </p>
+          <p role="alert" className="bg-snow rounded-2xl px-5 py-4 text-ink">{inviteError}</p>
         )}
 
-        {/* ── Pending invitations ── */}
-        {pendingInvites.length > 0 && (
-          <section className="bg-white border border-slate/20 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-black/5">
-              <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Invitations</h2>
-            </div>
-            <div className="divide-y divide-black/5">
-              {pendingInvites.map((inv) => {
-                const club = inv.clubs as { id: string; name: string; emoji: string | null } | null;
-                const inviter = inv.users as { name: string | null; email: string } | null;
-                const inviterName = inviter?.name || inviter?.email?.split("@")[0] || "Someone";
-                return (
-                  <div key={inv.id} className="flex items-center justify-between gap-4 px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{club?.emoji ?? "🍽️"}</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{club?.name ?? "A dinner club"}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">Invited by {inviterName}</p>
-                      </div>
-                    </div>
-                    <AcceptInviteButton inviteId={inv.id} />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        <DashboardTop card={card} tasks={tasks} myName={hostFirstName(profile.name) ?? ""} />
 
-        {/* ── Rate your dinner ── */}
-        {unratedDinners.length > 0 && (
-          <section className="bg-snow border border-black/8 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-black/8">
-              <h2 className="text-xs font-bold text-gold-ink uppercase tracking-widest">Rate your dinner</h2>
-            </div>
-            <div className="divide-y divide-black/5">
-              {unratedDinners.map((dinner) => {
-                const club = clubMap[dinner.club_id!];
-                const restaurantName = dinner.winning_restaurant_place_id ? restaurantMap[dinner.winning_restaurant_place_id] : null;
-                return (
-                  <Link key={dinner.id} href={`/clubs/${dinner.club_id!}/dinners/${dinner.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-black/5 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{club?.emoji ?? "⭐"}</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{restaurantName ?? "Dinner"}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">{club?.name}</p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold text-slate shrink-0">Rate →</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ── Upcoming reservations ── */}
-        {(upcoming.length > 0 || upcomingOneOffs.length > 0 || confirmedSeats.length > 0) && (
-          <section className="bg-white border border-black/8 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-black/5">
-              <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Upcoming</h2>
-            </div>
-            <div className="divide-y divide-black/5">
-              {upcoming.map((dinner) => {
-                const club = clubMap[dinner.club_id!];
-                const restaurantName = dinner.winning_restaurant_place_id ? restaurantMap[dinner.winning_restaurant_place_id] : null;
-                const countdown = getCountdown(dinner.reservation_datetime!, resolveTimeZone(dinner.timezone));
-                return (
-                  <Link key={dinner.id} href={`/clubs/${dinner.club_id!}/dinners/${dinner.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{club?.emoji ?? "🍽️"}</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{restaurantName ?? "Dinner"}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">{club?.name}</p>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-bold text-gold-ink">{countdown.label}</p>
-                      <p className="text-xs text-ink-muted mt-0.5">
-                        <LocalDate iso={dinner.reservation_datetime!} timeZone={dinner.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-              {upcomingOneOffs.map((dinner) => {
-                const isConfirmed = dinner.status === "confirmed";
-                return (
-                  <Link key={dinner.id} href={`/dinners/${dinner.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{dinner.emoji ?? "🍽️"}</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{dinner.title ?? "Dinner"}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">
-                          <LocalDate iso={dinner.target_date!} timeZone={dinner.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
-                        </p>
-                      </div>
-                    </div>
-                    <span className={`text-xs font-semibold shrink-0 ${isConfirmed ? "text-yes" : "text-ink-muted"}`}>
-                      {isConfirmed ? "All set" : "RSVPs open"}
+        {upcoming.length > 0 && (
+          <section>
+            <h2 className={sectionHeading}>Also coming up</h2>
+            <ul>
+              {upcoming.map((dinner) => (
+                <li key={dinner.key} className="border-b border-black/8">
+                  <Link href={dinner.href} className="flex items-center gap-3.5 min-h-[68px] py-2 hover:bg-snow transition-colors">
+                    <ClubTile emoji={dinner.emoji} color={dinner.color} />
+                    <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+                      <span className="block font-bold text-ink">{dinner.title}</span>
+                      <span className="block text-sm text-ink-muted">{dinner.line}</span>
                     </span>
                   </Link>
-                );
-              })}
-              {confirmedSeats.map((seat) => {
-                const countdown = getCountdown(seat.reservation_datetime, resolveTimeZone(seat.timezone));
-                return (
-                  <Link key={seat.id} href={`/clubs/${seat.club_id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">🪑</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{seat.restaurant_name}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">Open seat · confirmed</p>
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-bold text-gold-ink">{countdown.label}</p>
-                      <p className="text-xs text-ink-muted mt-0.5">
-                        <LocalDate iso={seat.reservation_datetime} timeZone={seat.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ── Open polls ── */}
-        {polls.length > 0 && (
-          <section className="bg-white border border-black/8 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-black/5">
-              <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Polls</h2>
-            </div>
-            <div className="divide-y divide-black/5">
-              {polls.map((dinner) => {
-                const club = clubMap[dinner.club_id!];
-                const restaurantName = dinner.winning_restaurant_place_id ? restaurantMap[dinner.winning_restaurant_place_id] : null;
-                const themeLabel = dinner.title || [dinner.theme_cuisine, dinner.theme_neighborhood].filter(Boolean).join(" · ");
-                const dinnerLabel = restaurantName ?? (themeLabel || "Dinner poll");
-                const stage = dinner.planning_stage;
-                const attempts = attemptsMap[dinner.id];
-                const statusLabel =
-                  stage === "date_voting" ? "Picking a date" :
-                  stage === "restaurant_voting" ? (dinner.voting_open ? "Vote now!" : "Picking restaurant") :
-                  attempts?.succeeded ? "Table booked ✓" :
-                  attempts?.attempting ? `${attempts.attempting} trying` :
-                  dinner.status === "waitlisted" ? "Waitlisted" : "Finding a table";
-                const isVoteNow = stage === "restaurant_voting" && dinner.voting_open;
-                return (
-                  <Link key={dinner.id} href={`/clubs/${dinner.club_id!}/dinners/${dinner.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-snow transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{club?.emoji ?? "🍽️"}</span>
-                      <div>
-                        <p className="font-semibold text-ink text-sm">{dinnerLabel}</p>
-                        <p className="text-xs text-ink-muted mt-0.5">{club?.name}</p>
-                      </div>
-                    </div>
-                    <span className={`text-xs font-semibold px-3 py-1 rounded-full shrink-0 ${
-                      isVoteNow
-                        ? "text-ink bg-black/5"
-                        : attempts?.succeeded
-                        ? "text-yes bg-yes/10"
-                        : attempts?.attempting
-                        ? "text-slate bg-slate/10"
-                        : "text-ink-muted bg-black/5"
-                    }`}>
-                      {statusLabel}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* ── Nothing active nudge ── */}
-        {clubs.length > 0 && polls.length === 0 && upcoming.length === 0 && upcomingOneOffs.length === 0 && confirmedSeats.length === 0 && unratedDinners.length === 0 && (
-          <div className="bg-snow border border-black/8 rounded-2xl px-6 py-8 text-center">
-            <p className="text-3xl mb-3">🍽️</p>
-            <p className="font-semibold text-ink mb-1">Nothing cooking right now</p>
-            <p className="text-ink-muted text-sm mb-5">
-              No active polls or upcoming dinners. Time to plan the next one?
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              {clubs.length === 1 ? (
-                <Link
-                  href={`/clubs/${clubs[0].id}/dinners/new`}
-                  className="inline-block bg-slate text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-light transition-colors text-sm"
-                >
-                  Start a club dinner →
-                </Link>
-              ) : (
-                <p className="text-xs text-ink-muted">Pick a club below to start a dinner.</p>
-              )}
-              <Link
-                href="/dinners/new"
-                className="inline-block bg-white border border-black/10 text-ink font-bold py-3 px-6 rounded-xl hover:border-slate/30 transition-colors text-sm"
-              >
-                One-off dinner →
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {/* ── Onboarding hero — no clubs yet ── */}
-        {clubs.length === 0 && pendingInvites.length === 0 && (
-          <div className="bg-white border border-black/8 rounded-2xl px-6 py-12 text-center">
-            <p className="text-5xl mb-5">🍽️</p>
-            <h2 className="font-sans text-2xl font-bold text-ink mb-2">Welcome to dinnerclub</h2>
-            <p className="text-ink-muted text-sm mb-8 max-w-xs mx-auto leading-relaxed">
-              Stop debating, start eating. Create a club, invite your crew, and let the group vote on where to go.
-            </p>
-            <div className="flex flex-col gap-3 max-w-xs mx-auto">
-              <Link
-                href="/clubs/new"
-                className="block bg-slate text-white font-bold py-4 rounded-xl hover:bg-slate-light transition-colors text-sm"
-              >
-                Create your first club →
-              </Link>
-              <p className="text-xs text-ink-muted pt-1">
-                Already invited? Ask your friend to send you their invite link and open it to join their club.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* ── Your clubs ── */}
-        {clubs.length > 0 && (
-          <section className="bg-white border border-black/8 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-black/5 flex items-center justify-between">
-              <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Your clubs</h2>
-              <Link href="/clubs/new" className="text-xs font-semibold text-slate hover:text-slate-light transition-colors">
-                + New club
-              </Link>
-            </div>
-            <div className="divide-y divide-black/5">
-              {clubs.map((club) => (
-                <Link key={club.id} href={`/clubs/${club.id}`}
-                  className="flex items-center gap-4 px-5 py-4 hover:bg-snow transition-colors"
-                >
-                  <ClubTile emoji={club.emoji} color={club.color} />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-ink">{club.name}</p>
-                    {overdueMap[club.id] ? (
-                      <p className="text-xs text-ink-muted mt-0.5">
-                        Last dinner {formatDaysSince(overdueMap[club.id])} · {club.frequency}
-                      </p>
-                    ) : club.city ? (
-                      <p className="text-xs text-ink-muted mt-0.5">{club.city}</p>
-                    ) : null}
-                  </div>
-                  <span className="text-ink-faint text-sm">→</span>
-                </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
-        {/* ── Start a one-off dinner ── */}
-        <Link href="/dinners/new"
-          className="flex items-center px-5 py-4 rounded-2xl bg-citrus hover:opacity-90 transition-opacity"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">✨</span>
-            <div>
-              <p className="font-semibold text-ink text-sm">Start a one-off dinner</p>
-              <p className="text-xs text-gold-ink mt-0.5">Birthday, special occasion, one-time plans</p>
-            </div>
-          </div>
-        </Link>
+        <section>
+          {clubs.length > 0 && (
+            <>
+              <h2 className={`${sectionHeading} mb-3`}>Your clubs</h2>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-3.5">
+                {clubs.map((club) => {
+                  const c = clubColors(club.color);
+                  return (
+                    <li key={club.id} className="min-w-0">
+                      <Link href={`/clubs/${club.id}`} className="flex flex-col h-full rounded-2xl">
+                        <span aria-hidden="true" className="h-[7px] mx-2.5 rounded-t-lg" style={{ background: c.fold }} />
+                        <span className="flex-1 min-h-[124px] rounded-t rounded-b-2xl p-3.5 flex flex-col gap-2.5" style={{ background: c.card, color: c.text }}>
+                          <span aria-hidden="true" className="w-10 h-10 rounded-full flex items-center justify-center text-[22px] leading-none" style={{ background: c.circle }}>
+                            {club.emoji || "🍽️"}
+                          </span>
+                          <span>
+                            <span className="block font-sans font-bold text-[17px] leading-tight [overflow-wrap:anywhere]">{club.name}</span>
+                            <span className="block text-sm mt-1" style={{ color: c.smallText }}>{club.line}</span>
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+                <li>
+                  <Link href="/clubs/new" className="mt-[7px] h-[calc(100%-7px)] min-h-[124px] rounded-2xl border-2 border-dashed border-ink-faint flex flex-col items-center justify-center gap-1 font-bold text-slate hover:bg-snow transition-colors">
+                    <Plus aria-hidden="true" className="w-5 h-5" />
+                    New club
+                  </Link>
+                </li>
+              </ul>
+            </>
+          )}
+          <Link href="/discover" className={`${textLink} ${clubs.length > 0 ? "mt-2" : ""}`}>Past dinners</Link>
+        </section>
 
-        {/* ── Discover ── */}
-        <Link href="/discover"
-          className="flex items-center justify-between px-5 py-4 bg-white border border-black/8 rounded-2xl hover:border-slate/30 transition-colors"
-        >
-          <div className="flex items-center gap-3">
-            <span className="text-2xl">⭐</span>
-            <div>
-              <p className="font-semibold text-ink text-sm">Past dinners & ratings</p>
-              <p className="text-xs text-ink-muted mt-0.5">See where you've been and how you rated it</p>
-            </div>
-          </div>
-          <span className="text-ink-faint text-sm">→</span>
-        </Link>
-
-        {/* ── Press ── */}
-        {hasEditorialCity && (
-          <Link href="/press"
-            className="flex items-center justify-between px-5 py-4 bg-white border border-black/8 rounded-2xl hover:border-slate/30 transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-2xl">📰</span>
-              <div>
-                <p className="font-semibold text-ink text-sm">From the Press</p>
-                <p className="text-xs text-ink-muted mt-0.5">Local dining, recently covered</p>
-              </div>
-            </div>
-            <span className="text-ink-faint text-sm">→</span>
-          </Link>
-        )}
-
+        {news && <Headlines city={news} cityName={newsCityName(news)} />}
       </div>
+
+      <BottomBar>
+        {card?.kind === "welcome" ? (
+          <>
+            <Link href="/dinners/new" className={textLink}>Plan a one-off dinner</Link>
+            <Link href="/clubs/new" className={mainButton}>Create your first club</Link>
+          </>
+        ) : (
+          <PlanDinnerButton clubs={clubs} />
+        )}
+      </BottomBar>
     </main>
   );
 }

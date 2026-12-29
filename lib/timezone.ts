@@ -81,6 +81,11 @@ export function calendarDaysUntil(iso: string, timeZone: string, now: Date = new
   return dayNumber(new Date(iso), timeZone) - dayNumber(now, timeZone);
 }
 
+/** The same for a club night, which is a plain day: 0 while it's still that day in the dinner's zone, negative once it's over. */
+export function daysUntilTargetDay(value: string, timeZone: string | null | undefined, now: Date = new Date()): number {
+  return dayNumber(new Date(value), "UTC") - dayNumber(now, resolveTimeZone(timeZone));
+}
+
 export function isTomorrowInZone(iso: string, timeZone: string | null | undefined, now: Date = new Date()): boolean {
   return calendarDaysUntil(iso, resolveTimeZone(timeZone), now) === 1;
 }

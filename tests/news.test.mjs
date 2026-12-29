@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newsCity, newsCityName, newsCityNames, articlePicture, isRecent } from "../lib/news.ts";
+import { newsCity, newsCityName, newsCityNames, articlePicture, isRecent, pickHeadlines, storyAge } from "../lib/news.ts";
 
 test("news is on for Chicago, New York and Los Angeles, however people write them", () => {
   for (const c of ["Chicago", " chicago ", "Chicago, IL", "Chicago IL", "Chicago, Illinois", "Chicago, IL, USA"]) assert.equal(newsCity(c), "chicago", c);
@@ -71,4 +71,28 @@ test("stories older than 60 days, or without a date, are hidden", () => {
   assert.equal(isRecent("2026-10-28T12:00:00Z", now), false);
   assert.equal(isRecent(null, now), false);
   assert.equal(isRecent("not a date", now), false);
+});
+
+test("the dashboard's headlines: newest with a picture first, then without, from the last 14 days", () => {
+  const now = new Date("2026-12-29T12:00:00Z");
+  const story = (title, publishedAt, imageUrl = null) => ({ title, publishedAt, imageUrl });
+  const stories = [
+    story("today, no picture", "2026-12-29T08:00:00Z"),
+    story("old, picture", "2026-12-10T08:00:00Z", "x.jpg"),
+    story("yesterday, picture", "2026-12-28T08:00:00Z", "y.jpg"),
+    story("last week, picture", "2026-12-22T08:00:00Z", "z.jpg"),
+    story("no date", null, "n.jpg"),
+  ];
+  assert.deepEqual(pickHeadlines(stories, 3, now).map((s) => s.title), ["yesterday, picture", "last week, picture", "today, no picture"]);
+  assert.equal(pickHeadlines(stories, 1, now).length, 1);
+  assert.deepEqual(pickHeadlines([], 3, now), []);
+});
+
+test("stories say when they came out in plain words", () => {
+  const now = new Date("2026-12-29T12:00:00Z");
+  assert.equal(storyAge("2026-12-29T08:00:00Z", now), "today");
+  assert.equal(storyAge("2026-12-28T08:00:00Z", now), "yesterday");
+  assert.equal(storyAge("2026-12-25T08:00:00Z", now), "4 days ago");
+  assert.equal(storyAge("2026-12-10T08:00:00Z", now), "Dec 10");
+  assert.equal(storyAge(null, now), null);
 });

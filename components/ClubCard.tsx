@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { clubColors } from "@/lib/club-colors";
+import { getInitials } from "@/lib/utils";
 
 type Props = {
   name: string;
@@ -30,12 +31,45 @@ export default function ClubCard({ name, emoji, city, color, intro, heading: Hea
             {emoji || "🍽️"}
           </span>
           <div className="min-w-0">
-            <Heading className="font-sans font-extrabold text-2xl leading-tight [overflow-wrap:anywhere]">{name}</Heading>
+            <Heading className="font-sans font-extrabold text-[22px] leading-tight [overflow-wrap:anywhere]">{name}</Heading>
             {city && <p className="text-sm mt-0.5 [overflow-wrap:anywhere]" style={{ color: c.smallText }}>{city}</p>}
           </div>
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/** The dotted line, then "Dinner on", the night, and where. */
+export function CardNight({ color, label = "Dinner on", when, where }: {
+  color: string | null | undefined; label?: string; when: string; where?: ReactNode;
+}) {
+  const c = clubColors(color);
+  return (
+    <div className="border-t-2 border-dotted pt-4 flex flex-col gap-1" style={{ borderColor: c.smallText }}>
+      <p className="text-sm" style={{ color: c.smallText }}>{label}</p>
+      <p className="font-sans font-extrabold text-[21px] leading-tight [overflow-wrap:anywhere]">{when}</p>
+      {where && <p className="font-semibold mt-0.5 [overflow-wrap:anywhere]">{where}</p>}
+    </div>
+  );
+}
+
+/** Initials of who's in, with the words beside them. */
+export function CardFaces({ color, names, children }: { color: string | null | undefined; names: string[]; children: ReactNode }) {
+  const c = clubColors(color);
+  return (
+    <div className="flex items-center gap-2.5">
+      {names.length > 0 && (
+        <span aria-hidden="true" className="flex gap-1 shrink-0">
+          {names.slice(0, 4).map((name, i) => (
+            <span key={i} className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold" style={{ background: c.face, color: c.faceText }}>
+              {getInitials(name)}
+            </span>
+          ))}
+        </span>
+      )}
+      <span aria-live="polite" className="text-sm font-semibold">{children}</span>
     </div>
   );
 }

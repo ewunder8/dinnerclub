@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
@@ -32,6 +32,16 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: "Syne", sans-serif;
 }
+
+/* A small rise for something that just changed */
+@keyframes land { from { opacity: 0; transform: translateY(8px); } }
+.land { animation: land 0.28s ease-out; }
+@media (prefers-reduced-motion: reduce) { .land { animation: none; } }
+
+/* Sheets: from the bottom on a phone, centered on a computer (components/Sheet.tsx) */
+dialog.sheet { margin: auto auto 0; }
+@media (min-width: 640px) { dialog.sheet { margin: auto; } }
+dialog.sheet::backdrop { background: rgba(26, 31, 48, 0.55); }
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
