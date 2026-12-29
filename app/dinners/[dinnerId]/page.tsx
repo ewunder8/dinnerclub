@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { loginPath } from "@/lib/return-path";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notFound, redirect } from "next/navigation";
 import NavUser from "@/components/NavUser";
@@ -58,7 +59,7 @@ export default async function OneOffDinnerPage(props: {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  if (!user) redirect(loginPath(`/dinners/${params.dinnerId}`));
 
   const { data: profile } = await supabase
     .from("users")
