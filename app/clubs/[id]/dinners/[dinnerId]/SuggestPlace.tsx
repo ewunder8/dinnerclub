@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import PlaceFinder from "@/components/PlaceFinder";
 import Sheet from "@/components/Sheet";
 import { field, mainButton, textLink } from "@/components/styles";
-import { cleanBeliUrl } from "@/lib/place-links";
+import { BELI_PROBLEM, cleanBeliUrl } from "@/lib/place-links";
 import { placeLine, type Place } from "@/lib/place-text";
 import { saveRestaurant } from "@/lib/restaurant-cache";
 import { createClient } from "@/lib/supabase/client";
@@ -20,8 +20,6 @@ type Props = {
   listed: string[];
   onClose: () => void;
 };
-
-export const BELI_PROBLEM = "That isn't a Beli link. Copy it from Beli's Share button.";
 
 /** Find a place, then say what's good there. Both extras can be skipped. */
 export default function SuggestPlace({ dinnerId, city, wishlist, listed, onClose }: Props) {

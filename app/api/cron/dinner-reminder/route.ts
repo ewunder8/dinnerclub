@@ -31,19 +31,24 @@ export async function GET(request: Request) {
   const now = new Date();
 
   // "Tomorrow" depends on each dinner's time zone, and always falls within the next 48 hours
-  const { data: candidates, error } = await supabase
-    .from("dinners")
-    .select("id, reservation_datetime, timezone")
-    .eq("status", "confirmed")
-    .gt("reservation_datetime", now.toISOString())
-    .lt("reservation_datetime", new Date(now.getTime() + TWO_DAYS_MS).toISOString());
+  const from = now.toISOString();
+  const until = new Date(now.getTime() + TWO_DAYS_MS).toISOString();
+  const columns = "id, timezone, reservation_datetime, target_date";
+  const [booked, open] = await Promise.all([
+    supabase.from("dinners").select(columns)
+      .eq("status", "confirmed").gt("reservation_datetime", from).lt("reservation_datetime", until),
+    // One-offs have a time from the start, even while people can still join
+    supabase.from("dinners").select(columns)
+      .is("club_id", null).eq("status", "polling").gt("target_date", from).lt("target_date", until),
+  ]);
 
+  const error = booked.error ?? open.error;
   if (error) {
     console.error("Dinner reminder: failed to load dinners", error);
     return NextResponse.json({ error: "Failed to load dinners" }, { status: 500 });
   }
 
-  const dinners = (candidates ?? []).filter((d) => isTomorrowInZone(d.reservation_datetime!, d.timezone, now));
+  const dinners = [...(booked.data ?? []), ...(open.data ?? [])].filter((d) => isTomorrowInZone((d.reservation_datetime ?? d.target_date)!, d.timezone, now));
 
   const results = await Promise.allSettled(dinners.map((dinner) => emailReminder(dinner.id)));
 

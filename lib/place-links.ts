@@ -8,6 +8,8 @@ export function directionsUrl(name: string, placeId: string): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(name)}&destination_place_id=${encodeURIComponent(placeId)}`;
 }
 
+export const BELI_PROBLEM = "That isn't a Beli link. Copy it from Beli's Share button.";
+
 const BELI_HOSTS = ["beliapp.co", "beliapp.com"];
 
 /** A saved Beli link, or null if it goes anywhere else. Anyone signed in can save one. */

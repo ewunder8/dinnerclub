@@ -1,16 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hostFirstName } from "@/lib/dinner-link";
-import { oneOffLinkState, type OneOffLinkState } from "@/lib/one-off-link";
-
-/** Everything a stranger with the link may see. Don't add to it lightly. */
-export type OneOffPreview = {
-  title: string;
-  emoji: string;
-  hostName: string | null;
-  at: string | null;
-  timeZone: string | null;
-  restaurantName: string | null;
-};
+import { oneOffLinkState, type OneOffLinkState, type OneOffPreview } from "@/lib/one-off-link";
 
 export type OneOffLink = {
   state: OneOffLinkState;
@@ -54,7 +44,7 @@ export async function loadOneOffLink(token: string, userId: string | null): Prom
       ? admin.from("users").select("name").eq("id", dinner.created_by).maybeSingle()
       : { data: null, error: null },
     dinner.winning_restaurant_place_id
-      ? admin.from("restaurant_cache").select("name").eq("place_id", dinner.winning_restaurant_place_id).maybeSingle()
+      ? admin.from("restaurant_cache").select("place_id, name, address, beli_url").eq("place_id", dinner.winning_restaurant_place_id).maybeSingle()
       : { data: null, error: null },
   ]);
   check(host.error);
@@ -69,7 +59,7 @@ export async function loadOneOffLink(token: string, userId: string | null): Prom
       hostName: hostFirstName(host.data?.name),
       at: dinner.target_date,
       timeZone: dinner.timezone,
-      restaurantName: restaurant.data?.name ?? null,
+      place: restaurant.data,
     },
   };
 }

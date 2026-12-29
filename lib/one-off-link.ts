@@ -1,5 +1,5 @@
 // Rules for the link people share for a one-off dinner: /dinners/join/<invite token>.
-// No runtime imports, so the tests can load this file directly.
+import { formatInZone } from "@/lib/timezone";
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
@@ -34,4 +34,44 @@ export function oneOffLinkState({
   if (dinner.status === "confirmed") return "closed";
   if (invite.status !== "active" || new Date(invite.expires_at) < now) return "expired";
   return "ask";
+}
+
+export type OneOffAnswer = "going" | "not_going";
+
+/**
+ * Where a guest goes after signing in. Opening it saves their answer, so only ever
+ * link to it with a plain <a>, and only after they've tapped Yes or No.
+ */
+export function oneOffCompletePath(token: string, answer: OneOffAnswer): string {
+  return `/dinners/join/${encodeURIComponent(token)}/complete?answer=${answer === "going" ? "yes" : "no"}`;
+}
+
+export function answerFromText(text: unknown): OneOffAnswer | null {
+  return text === "yes" ? "going" : text === "no" ? "not_going" : null;
+}
+
+/** Everything a stranger with the link may see. Don't add to it lightly. */
+export type OneOffPreview = {
+  title: string;
+  emoji: string;
+  hostName: string | null;
+  at: string | null;
+  timeZone: string | null;
+  place: { place_id: string; name: string; address: string | null; beli_url: string | null } | null;
+};
+
+/** What a one-off's link says, on its page and in the group chat */
+export function oneOffLinkCard(state: OneOffLinkState, { title, hostName, at, timeZone, place }: Pick<OneOffPreview, "title" | "hostName" | "at" | "timeZone"> & { place: { name: string } | null }) {
+  const hosted = hostName && `Hosted by ${hostName}`;
+  if (state !== "ask" && state !== "dinner") return { title, description: "Plan a dinner with your friends.", hosted, when: null, where: null };
+  const when = at && formatInZone(at, timeZone, { weekday: "long", month: "short", day: "numeric" });
+  const time = at && formatInZone(at, timeZone, { hour: "numeric", minute: "2-digit" });
+  const details = [when, time].filter(Boolean).join(", ") + (place ? ` at ${place.name}` : "");
+  return {
+    title,
+    description: `${details ? `${details}. ` : ""}Are you coming?`,
+    hosted,
+    when,
+    where: [place?.name, time].filter(Boolean).join(", ") || null,
+  };
 }

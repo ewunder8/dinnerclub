@@ -1,11 +1,23 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import ClubCard, { CardNight } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
-import LocalDate from "@/components/LocalDate";
+import LogoBar from "@/components/LogoBar";
+import PlaceLinks from "@/components/PlaceLinks";
+import { textLink } from "@/components/styles";
+import { oneOffLinkCard } from "@/lib/one-off-link";
 import { loadOneOffLink } from "@/lib/one-off-link-data";
+import { shortAddress } from "@/lib/place-text";
 import { loginPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
 import AnswerInvite from "./AnswerInvite";
+
+export async function generateMetadata(props: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { state, preview } = await loadOneOffLink((await props.params).token, null);
+  if (!preview) return {};
+  const { title, description } = oneOffLinkCard(state, preview);
+  return { title: `${title} | dinnerclub`, description, openGraph: { title, description } };
+}
 
 // The link people share for a one-off dinner. Opening it never answers for anyone.
 export default async function JoinOneOffDinnerPage(props: {
@@ -59,71 +71,23 @@ export default async function JoinOneOffDinnerPage(props: {
     );
   }
 
+  const card = oneOffLinkCard(state, preview);
   return (
-    <main className="min-h-screen bg-surface flex items-center justify-center px-6">
-      <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <h1 className="font-sans text-3xl font-black tracking-tight text-ink">
-            dinner<span className="text-gold-ink">club</span>
-          </h1>
-        </div>
-
-        {/* Teaser card */}
-        <div className="bg-white border border-black/8 rounded-2xl px-6 py-7 mb-6">
-          <p className="text-xs font-semibold text-ink-muted uppercase tracking-widest mb-4 text-center">
-            You&apos;re invited
-          </p>
-
-          <div className="text-center mb-5">
-            <p className="text-5xl mb-3">{preview.emoji}</p>
-            <h2 className="font-sans text-2xl font-bold text-ink">{preview.title}</h2>
-            {preview.hostName && (
-              <p className="text-xs text-ink-muted mt-2">
-                Hosted by <span className="font-semibold text-ink">{preview.hostName}</span>
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-2 border-t border-black/5 pt-5">
-            {preview.restaurantName && (
-              <div className="flex items-center gap-3">
-                <span className="text-base">🍴</span>
-                <p className="text-sm font-semibold text-ink">{preview.restaurantName}</p>
-              </div>
-            )}
-            {preview.at && (
-              <div className="flex items-center gap-3">
-                <span className="text-base">📅</span>
-                <p className="text-sm text-ink"><LocalDate iso={preview.at} timeZone={preview.timeZone} options={{ weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* CTAs */}
-        {user ? (
-          <AnswerInvite token={token} />
-        ) : (
-          <div className="flex flex-col gap-3">
-            <Link
-              href={loginPath(returnPath, { signup: true })}
-              className="block w-full bg-slate text-white font-bold py-4 rounded-xl text-center hover:bg-slate-light transition-colors text-sm"
-            >
-              Create a free account to join →
-            </Link>
-            <Link
-              href={loginPath(returnPath)}
-              className="block w-full text-center text-sm font-semibold text-ink-muted hover:text-ink transition-colors py-2"
-            >
-              I already have an account
-            </Link>
-          </div>
-        )}
-
-        <p className="text-center text-ink-faint text-xs mt-6 leading-relaxed">
-          dinnerclub helps friends coordinate where to eat. Free forever.
-        </p>
+    <main className="min-h-dvh bg-surface flex flex-col">
+      <LogoBar />
+      <div className="flex-1 w-full max-w-2xl mx-auto px-5 pt-6 pb-10 flex flex-col gap-7">
+        <ClubCard name={preview.title} emoji={preview.emoji} city={card.hosted} color="gold" heading="h1" intro="You're invited">
+          {card.when && (
+            <CardNight
+              color="gold"
+              when={card.when}
+              where={<>{card.where}{preview.place?.address && <span className="block font-normal">{shortAddress(preview.place.address)}</span>}</>}
+            />
+          )}
+        </ClubCard>
+        <AnswerInvite token={token} host={host} signedIn={!!user} />
+        {preview.place && <div className="flex gap-5"><PlaceLinks place={preview.place} /></div>}
+        {logIn && <a href={logIn.href} className={`${textLink} self-start`}>{logIn.label}</a>}
       </div>
     </main>
   );

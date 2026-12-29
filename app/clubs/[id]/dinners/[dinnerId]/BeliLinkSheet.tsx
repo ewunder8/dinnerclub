@@ -4,9 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Sheet from "@/components/Sheet";
 import { field, mainButton } from "@/components/styles";
-import { cleanBeliUrl } from "@/lib/place-links";
+import { BELI_PROBLEM, cleanBeliUrl } from "@/lib/place-links";
 import { createClient } from "@/lib/supabase/client";
-import { BELI_PROBLEM } from "./SuggestPlace";
 
 /** Adds or changes a restaurant's Beli link. Anyone in the club can. */
 export default function BeliLinkSheet({ place, onClose }: { place: { place_id: string; name: string; beli_url: string | null }; onClose: () => void }) {

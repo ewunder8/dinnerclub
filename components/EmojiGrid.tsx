@@ -4,7 +4,7 @@ import { FOOD_EMOJIS } from "@/lib/emojis";
 
 export default function EmojiGrid({ value, onPick }: { value: string; onPick: (emoji: string) => void }) {
   return (
-    <div role="group" aria-label="Pick an emoji" className="land grid grid-cols-6 sm:grid-cols-11 gap-2">
+    <div role="group" aria-label="Pick an emoji" className="land grid grid-cols-6 sm:grid-cols-9 gap-2">
       {FOOD_EMOJIS.map((emoji) => (
         <button
           key={emoji}

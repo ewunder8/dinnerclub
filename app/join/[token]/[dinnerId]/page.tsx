@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import ClubCard, { CardNight } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
+import LogoBar from "@/components/LogoBar";
 import PlaceLinks from "@/components/PlaceLinks";
 import { sectionHeading, textLink } from "@/components/styles";
 import { dinnerLinkPath } from "@/lib/dinner-link";
@@ -68,9 +69,7 @@ export default async function DinnerLinkPage(props: {
 
   return (
     <main className="min-h-dvh bg-surface flex flex-col">
-      <header className="bg-slate min-h-[64px] flex items-center justify-center">
-        <p className="font-sans text-xl font-extrabold text-white">dinner<span className="text-citrus">club</span></p>
-      </header>
+      <LogoBar />
       <AnswerThenJoin
         token={token}
         dinnerId={dinnerId}
