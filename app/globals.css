@@ -5,7 +5,10 @@
 @tailwind utilities;
 
 :root {
-  /* Slate & Citrus — light theme */
+  /* The app only has a light theme, so phones in dark mode get it too */
+  color-scheme: light;
+
+  /* Slate & Citrus */
   --slate:        #2b3245;
   --slate-light:  #3a4460;
   --slate-faint:  #eef0f8;
@@ -39,21 +42,4 @@ h1, h2, h3, h4, h5, h6 {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(43, 50, 69, 0.4);
-}
-
-/* Dark mode — ready to activate later */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --slate:        #4a5a8a;
-    --slate-light:  #5a6a9a;
-    --slate-faint:  rgba(74, 90, 138, 0.15);
-    --citrus:       #f5c842;
-    --citrus-dark:  #e0b030;
-    --citrus-light: rgba(245, 200, 66, 0.12);
-    --ink:          #e8eaf2;
-    --ink-muted:    #8a90b8;
-    --ink-faint:    #4a5070;
-    --snow:         #0e1018;
-    --surface:      #161922;
-  }
 }
