@@ -19,3 +19,9 @@ export const sectionHeading = "font-body text-lg font-bold text-ink";
 
 export const field =
   "w-full min-h-[48px] bg-white border border-ink-faint rounded-xl px-4 py-3 text-base text-ink placeholder-ink-faint focus:outline-none focus:border-slate focus:ring-1 focus:ring-slate transition-colors";
+
+/** A small round choice that can be on or off */
+export const chip = (on: boolean) =>
+  `min-h-[44px] rounded-full border px-4 text-[15px] font-semibold text-left transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+    on ? "bg-slate border-slate text-white" : "bg-white border-ink-faint/50 text-ink hover:bg-snow"
+  }`;

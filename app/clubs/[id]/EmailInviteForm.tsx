@@ -1,52 +1,58 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { field } from "@/components/styles";
 import { emailInvite } from "./actions";
 
-type Props = {
-  token: string;
-};
-
-export default function EmailInviteForm({ token }: Props) {
+export default function EmailInviteForm({ token }: { token: string }) {
+  const id = useId();
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!email) return;
-    setStatus("loading");
+    if (!email.trim() || sending) return;
+    setSending(true);
+    setError(false);
+    setSentTo(null);
     try {
       await emailInvite({ to: email, token });
-      setStatus("sent");
+      setSentTo(email.trim());
       setEmail("");
     } catch {
-      setStatus("error");
+      setError(true);
+    } finally {
+      setSending(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2">
-      <p className="text-sm font-semibold text-ink">Invite by email</p>
+    <form onSubmit={send} className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-sm font-semibold text-ink">Invite by email</label>
       <div className="flex gap-2">
         <input
+          id={id}
           type="email"
           placeholder="friend@example.com"
           value={email}
-          onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
+          onChange={(e) => setEmail(e.target.value)}
           required
-          className="flex-1 bg-surface border border-slate/20 rounded-xl px-4 py-2.5 text-sm text-ink placeholder-ink-faint focus:outline-none focus:border-slate transition-colors"
+          className={`${field} min-w-0 flex-1`}
         />
         <button
           type="submit"
-          disabled={status === "loading" || status === "sent"}
-          className="shrink-0 bg-slate text-white text-sm font-bold px-4 py-2.5 rounded-xl hover:bg-slate-light transition-colors disabled:opacity-40"
+          disabled={sending}
+          className="shrink-0 min-h-[48px] bg-slate text-white text-base font-bold px-5 rounded-xl hover:bg-slate-light transition-colors disabled:opacity-40"
         >
-          {status === "loading" ? "Sending…" : status === "sent" ? "Sent ✓" : "Send"}
+          {sending ? "Sending…" : "Send"}
         </button>
       </div>
-      {status === "error" && (
-        <p className="text-red-700 text-xs">Failed to send. Try again.</p>
-      )}
+      <p aria-live="polite" className={sentTo ? "text-sm font-semibold text-yes [overflow-wrap:anywhere]" : "sr-only"}>
+        {sentTo && `Invite sent to ${sentTo}.`}
+      </p>
+      {error && <p role="alert" className="text-sm text-red-700">It wasn&apos;t sent. Check the address, then try again.</p>}
     </form>
   );
 }

@@ -17,6 +17,9 @@ export type ClubColorSet = {
   /** Behind a member's initials */
   face: string;
   faceText: string;
+  /** The round stamp once a night or place is settled */
+  seal: string;
+  sealText: string;
 };
 
 export const CLUB_COLORS: Record<ClubColor, ClubColorSet> = {
@@ -25,24 +28,28 @@ export const CLUB_COLORS: Record<ClubColor, ClubColorSet> = {
     card: "#f5c842", fold: "#e39a12", circle: "#ffe08a",
     text: "#1a1f30", smallText: "#6b5509",
     face: "#2b3245", faceText: "#ffffff",
+    seal: "#c9341f", sealText: "#ffffff",
   },
   tomato: {
     name: "Tomato",
     card: "#c9341f", fold: "#96230f", circle: "#f7c9bd",
     text: "#ffffff", smallText: "#ffeee9",
     face: "#ffffff", faceText: "#7d1c0c",
+    seal: "#f5c842", sealText: "#1a1f30",
   },
   olive: {
     name: "Olive",
     card: "#5c6b1e", fold: "#3f4a12", circle: "#dfe6b8",
     text: "#ffffff", smallText: "#eef2d0",
     face: "#ffffff", faceText: "#3f4a12",
+    seal: "#f5c842", sealText: "#1a1f30",
   },
   plum: {
     name: "Plum",
     card: "#6b2f5c", fold: "#481c3d", circle: "#ecd0e4",
     text: "#ffffff", smallText: "#f3dcec",
     face: "#ffffff", faceText: "#481c3d",
+    seal: "#f5c842", sealText: "#1a1f30",
   },
 };
 

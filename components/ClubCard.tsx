@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { clubColors } from "@/lib/club-colors";
 import { getInitials } from "@/lib/utils";
 
@@ -10,34 +11,56 @@ type Props = {
   color?: string | null;
   /** A small line above the club's name */
   intro?: ReactNode;
+  /** Read out for the round seal on the corner, once something is settled. Leave it out for no seal */
+  seal?: string;
   heading?: "h1" | "h2" | "p";
   children?: ReactNode;
 };
 
-/** A club's invitation card: its color, emoji, name and city. */
-export default function ClubCard({ name, emoji, city, color, intro, heading: Heading = "h2", children }: Props) {
+/** The card itself, with nothing on it: for screens where people fill it in. */
+export function CardShell({ color, seal, children }: { color: string | null | undefined; seal?: string; children: ReactNode }) {
   const c = clubColors(color);
   return (
-    <div className="w-full text-left">
+    <div className="w-full text-left relative">
       <div className="mx-3.5 h-3 rounded-t-xl" style={{ background: c.fold }} />
       <div className="rounded-t-md rounded-b-[20px] px-5 pt-5 pb-6 flex flex-col gap-4" style={{ background: c.card, color: c.text }}>
-        {intro && <p className="text-sm" style={{ color: c.smallText }}>{intro}</p>}
-        <div className="flex items-center gap-3.5">
-          <span
-            aria-hidden="true"
-            className="w-[52px] h-[52px] rounded-full flex items-center justify-center text-[28px] leading-none shrink-0"
-            style={{ background: c.circle }}
-          >
-            {emoji || "🍽️"}
-          </span>
-          <div className="min-w-0">
-            <Heading className="font-sans font-extrabold text-[22px] leading-tight [overflow-wrap:anywhere]">{name}</Heading>
-            {city && <p className="text-sm mt-0.5 [overflow-wrap:anywhere]" style={{ color: c.smallText }}>{city}</p>}
-          </div>
-        </div>
         {children}
       </div>
+      {seal && (
+        <span
+          role="img"
+          aria-label={seal}
+          className="land absolute right-5 -bottom-6 w-[60px] h-[60px] rounded-full border-4 border-white flex items-center justify-center"
+          style={{ background: c.seal, color: c.sealText }}
+        >
+          <Check aria-hidden="true" className="w-7 h-7" strokeWidth={3.2} />
+        </span>
+      )}
     </div>
+  );
+}
+
+/** A club's invitation card: its color, emoji, name and city. */
+export default function ClubCard({ name, emoji, city, color, intro, seal, heading: Heading = "h2", children }: Props) {
+  const c = clubColors(color);
+  return (
+    <CardShell color={color} seal={seal}>
+      {intro && <p className="text-sm" style={{ color: c.smallText }}>{intro}</p>}
+      <div className="flex items-center gap-3.5">
+        <span
+          aria-hidden="true"
+          className="w-[52px] h-[52px] rounded-full flex items-center justify-center text-[28px] leading-none shrink-0"
+          style={{ background: c.circle }}
+        >
+          {emoji || "🍽️"}
+        </span>
+        <div className="min-w-0">
+          <Heading className="font-sans font-extrabold text-[22px] leading-tight [overflow-wrap:anywhere]">{name}</Heading>
+          {city && <p className="text-sm mt-0.5 [overflow-wrap:anywhere]" style={{ color: c.smallText }}>{city}</p>}
+        </div>
+      </div>
+      {children}
+    </CardShell>
   );
 }
 

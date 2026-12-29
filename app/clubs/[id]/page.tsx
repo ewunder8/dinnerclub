@@ -2,12 +2,16 @@ import { getClubInvite } from "@/lib/club-invite";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { extractCuisineFromTypes } from "@/lib/places";
-import ClubCard from "@/components/ClubCard";
+import BottomBar from "@/components/BottomBar";
+import ClubCard, { CardFaces } from "@/components/ClubCard";
+import TopBar from "@/components/TopBar";
+import { mainButton, sectionHeading, textLink } from "@/components/styles";
 import UserAvatar from "@/components/UserAvatar";
 import NavUser from "@/components/NavUser";
 import Link from "next/link";
 
 import InviteButton from "./InviteButton";
+import InviteFriends from "./InviteFriends";
 import EmailInviteForm from "./EmailInviteForm";
 import LeaveClubButton from "./LeaveClubButton";
 import RemoveMemberButton from "./RemoveMemberButton";
@@ -184,6 +188,39 @@ export default async function ClubPage(props: {
   const hasAnyDinner = (dinners ?? []).length > 0;
   const isNewClub = members.length === 1 && !hasCompletedDinner && !hasAnyDinner;
 
+  if (isNewClub) {
+    return (
+      <main className="min-h-dvh bg-surface flex flex-col">
+        <TopBar title="New club" back="/dashboard">
+          <NavUser name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
+        </TopBar>
+        <div className="flex-1 w-full max-w-2xl mx-auto px-5 pt-5 pb-8 flex flex-col gap-6">
+          <ClubCard name={club.name} emoji={club.emoji} city={club.city} color={club.color} intro="You're invited to join">
+            <CardFaces color={club.color} names={[displayName]}>Just you so far</CardFaces>
+          </ClubCard>
+          <section className="land flex flex-col gap-3">
+            <h2 className={sectionHeading}>
+              {invite ? "Your club is ready. This card is the invite." : "Your club is ready."}
+            </h2>
+            {invite && <InviteFriends token={invite.token} clubId={params.id} clubName={club.name} />}
+            <p className="text-ink-muted">You can plan before anyone joins. The dinner link lets them into the club too.</p>
+          </section>
+          <WishlistSection
+            clubId={params.id}
+            userId={user.id}
+            isOwner={isOwner}
+            items={wishlistItems}
+            clubCity={club.city}
+          />
+          {isOwner && <Link href={`/clubs/${params.id}/settings`} className={`${textLink} self-start`}>Club settings</Link>}
+        </div>
+        <BottomBar>
+          <Link href={`/clubs/${params.id}/dinners/new`} className={mainButton}>Plan the first dinner</Link>
+        </BottomBar>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-surface">
       {/* Nav */}
@@ -210,52 +247,7 @@ export default async function ClubPage(props: {
           )}
         </div>
 
-        {isNewClub ? (
-          <>
-            {/* New club: plan dinner first */}
-            <Link
-              href={`/clubs/${params.id}/dinners/new`}
-              className="group block bg-slate hover:bg-slate-light rounded-2xl px-6 py-8 transition-all"
-            >
-              <p className="text-4xl mb-4">🍽️</p>
-              <h3 className="font-sans text-2xl font-bold text-white mb-2">
-                Plan your first dinner
-              </h3>
-              <p className="text-white/70 text-sm mb-6">
-                Pick some dates, let everyone vote on a restaurant, then lock in the reservation.
-              </p>
-              <span className="inline-block bg-white text-slate font-bold text-sm px-6 py-3 rounded-xl group-hover:bg-white/90 transition-colors">
-                Let's go →
-              </span>
-            </Link>
-
-            {/* Invite friends — second priority for new clubs */}
-            {canInvite && invite && (
-              <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-black/5">
-                  <h3 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Invite friends</h3>
-                </div>
-                <div className="p-5">
-                  <p className="text-sm text-ink-muted mb-3">
-                    Anyone with this link can join.
-                  </p>
-                  <InviteButton token={invite.token} expiresAt={invite.expires_at} clubId={params.id} clubName={club.name} />
-                  <EmailInviteForm token={invite.token} />
-                </div>
-              </section>
-            )}
-
-            {/* Wishlist — third */}
-            <WishlistSection
-              clubId={params.id}
-              userId={user.id}
-              isOwner={isOwner}
-              items={wishlistItems}
-              clubCity={(club as any).city ?? null}
-            />
-          </>
-        ) : (
-          <>
+        <>
             {/* Established club: active dinner, then plan CTA, then full content */}
 
             {/* Active dinners — all in-progress (any stage) */}
@@ -360,8 +352,7 @@ export default async function ClubPage(props: {
                 openSeats={openSeats}
               />
             )}
-          </>
-        )}
+        </>
 
         {/* Members — always shown */}
         <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
