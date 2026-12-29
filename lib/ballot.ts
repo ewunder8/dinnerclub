@@ -17,3 +17,9 @@ export function pickHeading(ranked: Ranked, voted: number, total: number): strin
   if (isTied(ranked)) return "It's a tie. Your call.";
   return voted < total ? `${voted} of ${total} have voted` : "Everyone voted.";
 }
+
+/** What a voter reads once they've tapped a place */
+export function voteLine(placeName: string | null, saving: boolean): string | null {
+  if (!placeName) return null;
+  return saving ? "Saving your vote…" : `Your vote for ${placeName} is saved`;
+}

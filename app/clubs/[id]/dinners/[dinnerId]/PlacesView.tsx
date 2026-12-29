@@ -1,13 +1,14 @@
 "use client";
 
-import { startTransition, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import BottomBar from "@/components/BottomBar";
 import ClubCard, { CardNight } from "@/components/ClubCard";
 import PlaceLinks from "@/components/PlaceLinks";
 import { mainButton, plainButton, sectionHeading, textLink } from "@/components/styles";
-import { leadingPlace, pickHeading } from "@/lib/ballot";
+import { leadingPlace, pickHeading, voteLine } from "@/lib/ballot";
 import { placeDetails, shortAddress, type Place } from "@/lib/place-text";
 import { getUserVote, rankOptions } from "@/lib/poll";
 import { shareLink } from "@/lib/share-link";
@@ -51,6 +52,7 @@ export default function PlacesView({
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
+  const [voting, startVoting] = useTransition();
 
   // Show a vote as soon as it's tapped; the saved result takes over once the page refreshes
   const [options, showMyVote] = useOptimistic(savedOptions, (current, optionId: string | null) =>
@@ -62,6 +64,8 @@ export default function PlacesView({
   );
   const ranked = rankOptions(options, members.length);
   const myOptionId = getUserVote(options, userId)?.id ?? null;
+  const myPlaceName = options.find((o) => o.id === myOptionId)?.restaurant_cache.name ?? null;
+  const myVoteLine = votingOpen && !picking ? voteLine(myPlaceName, voting) : null;
   const voted = new Set(options.flatMap((o) => o.votes.map((v) => v.user_id))).size;
   const winner = picked ?? leadingPlace(ranked);
   const nameOf = (id: string) => (id === userId ? "You" : members.find((m) => m.id === id)?.name ?? null);
@@ -80,12 +84,12 @@ export default function PlacesView({
 
   const vote = (optionId: string) => {
     const next = optionId === myOptionId ? null : optionId;
-    startTransition(async () => {
+    startVoting(async () => {
       showMyVote(next);
       const save = lastSave.current.then(() => saveVote(next)).catch(() => false);
       lastSave.current = save;
       if (!(await save)) toast.error("Your vote wasn't saved. Try again.");
-      startTransition(() => router.refresh());
+      startVoting(() => router.refresh());
     });
   };
 
@@ -148,7 +152,10 @@ export default function PlacesView({
                   className="w-full p-4 pb-2 flex flex-col gap-1 text-left enabled:hover:bg-snow transition-colors"
                 >
                   <span className="w-full flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-bold text-[17px] [overflow-wrap:anywhere]">{place.name}</span>
+                    <span className="min-w-0 flex items-baseline gap-2 font-bold text-[17px]">
+                      {on && <Check aria-hidden="true" className="self-start shrink-0 w-5 h-5 mt-[3px] rounded-full bg-slate p-[3px] text-white" strokeWidth={4} />}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{place.name}</span>
+                    </span>
                     <span className="shrink-0 text-[15px] font-semibold">{option.votes.length === 1 ? "1 vote" : `${option.votes.length} votes`}</span>
                   </span>
                   <span className="text-[15px] text-ink-muted">{placeDetails(place)}</span>
@@ -211,9 +218,20 @@ export default function PlacesView({
       )}
       {beliFor && <BeliLinkSheet place={beliFor} onClose={() => setBeliFor(null)} />}
 
-      {isHost && options.length > 0 && (
+      {/* Always on the page, so a screen reader hears it change */}
+      <p aria-live="polite" className="sr-only">{myVoteLine}</p>
+
+      {((isHost && options.length > 0) || myVoteLine) && (
         <BottomBar>
-          {picking ? (
+          {myVoteLine && (
+            <p aria-hidden="true" className="pb-1 flex items-start justify-center gap-2 text-[15px] font-bold">
+              {!voting && <Check className="shrink-0 w-4 h-4 mt-[3px]" strokeWidth={3.2} />}
+              <span className="min-w-0 [overflow-wrap:anywhere]">{myVoteLine}</span>
+            </p>
+          )}
+          {!isHost ? (
+            <button type="button" disabled={voting} onClick={() => router.push("/dashboard")} className={mainButton}>Done</button>
+          ) : picking ? (
             <button
               type="button"
               disabled={!winner || busy}

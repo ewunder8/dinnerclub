@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { leadingPlace, pickHeading } from "../lib/ballot.ts";
+import { leadingPlace, pickHeading, voteLine } from "../lib/ballot.ts";
 import { rankOptions } from "../lib/poll.ts";
 
 const ranked = (...counts) => rankOptions(
@@ -20,4 +20,11 @@ test("what the host reads before picking", () => {
   assert.equal(pickHeading(ranked(3, 1), 4, 4), "Everyone voted.");
   assert.equal(pickHeading(ranked(2, 1), 3, 4), "3 of 4 have voted");
   assert.equal(pickHeading(ranked(0, 0), 0, 4), "Nobody has voted yet.");
+});
+
+test("a vote only says it's saved once it is", () => {
+  assert.equal(voteLine("Corner Slice", true), "Saving your vote…");
+  assert.equal(voteLine("Corner Slice", false), "Your vote for Corner Slice is saved");
+  assert.equal(voteLine(null, false), null);
+  assert.equal(voteLine(null, true), null);
 });
