@@ -63,7 +63,7 @@ export default function DinnersList({ dinners, clubId, restaurantNameMap, confir
           <div>
             <p className="font-semibold text-ink text-sm">{seat.restaurantName}</p>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-xs bg-citrus/15 text-citrus-dark font-semibold px-2 py-0.5 rounded-full">Open seat</span>
+              <span className="text-xs bg-black/5 text-ink font-semibold px-2 py-0.5 rounded-full">Open seat</span>
               <p className="text-xs text-ink-muted">
                 <LocalDate iso={seat.reservationDatetime} timeZone={seat.timezone} options={{ month: "short", day: "numeric" }} />
               </p>

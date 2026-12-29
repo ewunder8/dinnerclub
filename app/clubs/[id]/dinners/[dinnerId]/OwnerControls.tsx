@@ -79,13 +79,13 @@ export default function OwnerControls({ dinnerId, clubId, pollState }: Props) {
           <button
             onClick={handleCancel}
             disabled={loading}
-            className="text-xs text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+            className="text-xs text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
           >
             Cancel dinner
           </button>
         </div>
       </div>
-      {error && <p className="text-red-500 text-xs">{error}</p>}
+      {error && <p className="text-red-700 text-xs">{error}</p>}
     </div>
   );
 }

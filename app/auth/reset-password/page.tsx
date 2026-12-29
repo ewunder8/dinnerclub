@@ -51,11 +51,11 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-snow flex items-center justify-center p-6">
+    <main className="min-h-screen bg-surface flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="text-center mb-10">
           <h1 className="font-sans text-4xl font-black tracking-tight text-ink">
-            dinner<span className="text-citrus-dark">club</span>
+            dinner<span className="text-gold-ink">club</span>
           </h1>
           <p className="text-ink-muted text-sm mt-2">Set a new password</p>
         </div>
@@ -81,7 +81,7 @@ export default function ResetPasswordPage() {
               required
               className="w-full py-3 px-4 border border-slate/20 rounded-xl text-ink placeholder-ink-faint focus:outline-none focus:border-slate bg-surface"
             />
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {error && <p className="text-red-700 text-sm">{error}</p>}
             <button
               type="submit"
               disabled={loading}

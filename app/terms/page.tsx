@@ -35,7 +35,7 @@ export default function TermsPage() {
         <p>
           Your comments, ratings, photos and suggestions stay yours. You let us store them and show them
           to the people described in our{" "}
-          <a href="/privacy" className="text-citrus-dark font-semibold hover:underline">Privacy Policy</a>,
+          <a href="/privacy" className="text-slate font-semibold hover:underline">Privacy Policy</a>,
           only so the app can work. Only add things you have the right to share.
         </p>
       </LegalSection>

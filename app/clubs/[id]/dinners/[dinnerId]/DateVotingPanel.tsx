@@ -49,16 +49,16 @@ function availLabel(a: "yes" | "maybe" | "no" | undefined) {
 }
 
 function availColor(a: "yes" | "maybe" | "no" | undefined) {
-  if (a === "yes") return "bg-green-100 text-green-700 border-green-200";
-  if (a === "maybe") return "bg-amber-100 text-amber-700 border-amber-200";
-  if (a === "no") return "bg-red-100 text-red-500 border-red-200";
+  if (a === "yes") return "bg-yes text-white border-yes";
+  if (a === "maybe") return "bg-maybe text-ink border-maybe";
+  if (a === "no") return "bg-ink-muted text-white border-ink-muted";
   return "bg-surface text-ink-muted border-black/10";
 }
 
 function dotColor(a: "yes" | "maybe" | "no" | undefined) {
-  if (a === "yes") return "bg-green-400";
-  if (a === "maybe") return "bg-amber-400";
-  if (a === "no") return "bg-red-300";
+  if (a === "yes") return "bg-yes";
+  if (a === "maybe") return "bg-maybe";
+  if (a === "no") return "bg-ink-muted/40";
   return "bg-black/10";
 }
 
@@ -207,7 +207,7 @@ export default function DateVotingPanel({
                   <button
                     onClick={() => handleLockDate(pd.proposed_date)}
                     disabled={loadingLock === pd.proposed_date}
-                    className="text-xs font-semibold text-green-600 border border-green-300 px-3 py-1.5 rounded-xl hover:bg-green-50 transition-colors disabled:opacity-40"
+                    className="text-xs font-semibold text-yes border border-yes/40 px-3 py-1.5 rounded-xl hover:bg-yes/5 transition-colors disabled:opacity-40"
                   >
                     {loadingLock === pd.proposed_date ? "…" : "Lock this date →"}
                   </button>
@@ -224,8 +224,8 @@ export default function DateVotingPanel({
         disabled={iSaidNone}
         className={`w-full text-sm font-semibold py-3.5 rounded-xl transition-colors ${
           iSaidNone
-            ? "bg-red-100 text-red-600 cursor-default"
-            : "bg-red-500 hover:bg-red-600 text-white"
+            ? "bg-ink-muted text-white cursor-default"
+            : "bg-black/5 text-ink-muted hover:bg-black/10"
         } disabled:opacity-60`}
       >
         {iSaidNone ? "✗ You can't make any of these" : "Can't make any of these"}

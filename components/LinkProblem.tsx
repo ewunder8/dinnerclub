@@ -21,8 +21,8 @@ export default function LinkProblem({
       <p className="font-sans text-xl font-extrabold text-white/40 mb-12">
         dinner<span className="text-citrus">club</span>
       </p>
-      <div className="w-full max-w-sm bg-snow rounded-3xl p-10 text-center shadow-2xl">
-        <div className="w-16 h-16 bg-citrus/10 rounded-full flex items-center justify-center text-3xl mx-auto mb-5">
+      <div className="w-full max-w-sm bg-surface rounded-3xl p-10 text-center shadow-2xl">
+        <div className="w-16 h-16 bg-snow rounded-full flex items-center justify-center text-3xl mx-auto mb-5">
           {emoji}
         </div>
         <h1 className="font-sans text-2xl font-bold mb-3">{title}</h1>

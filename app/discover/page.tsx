@@ -45,7 +45,7 @@ export default async function DiscoverPage() {
 
   if (pastDinners.length === 0) {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10">
           <div className="text-center py-10">
@@ -189,7 +189,7 @@ export default async function DiscoverPage() {
   }
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <Nav name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
 
       <div className="max-w-2xl mx-auto px-6 py-10">
@@ -263,7 +263,7 @@ export default async function DiscoverPage() {
                   {/* Group overall score */}
                   {summary?.avg_overall && (
                     <div className="text-right shrink-0">
-                      <p className="text-citrus-dark font-bold text-lg leading-none">
+                      <p className="text-gold-ink font-bold text-lg leading-none">
                         {scoreToStars(summary.avg_overall)}
                       </p>
                       <p className="text-xs text-ink-muted mt-1">
@@ -328,7 +328,7 @@ export default async function DiscoverPage() {
                     href={restaurant.beli_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-citrus-dark hover:underline mb-4"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate hover:underline mb-4"
                   >
                     View on Beli →
                   </a>

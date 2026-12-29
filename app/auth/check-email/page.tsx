@@ -9,14 +9,14 @@ function CheckEmailContent() {
   const next = searchParams.get("next") ?? "/dashboard";
 
   return (
-    <main className="min-h-screen bg-snow flex items-center justify-center p-6">
+    <main className="min-h-screen bg-surface flex items-center justify-center p-6">
       <div className="w-full max-w-sm text-center">
         <h1 className="font-sans text-4xl font-black tracking-tight text-ink mb-10">
-          dinner<span className="text-citrus-dark">club</span>
+          dinner<span className="text-gold-ink">club</span>
         </h1>
 
         <div className="bg-white border border-black/8 rounded-3xl p-10 shadow-sm">
-          <div className="w-16 h-16 bg-citrus/10 rounded-full flex items-center justify-center text-3xl mx-auto mb-6">
+          <div className="w-16 h-16 bg-snow rounded-full flex items-center justify-center text-3xl mx-auto mb-6">
             ✉️
           </div>
           <h2 className="font-sans text-2xl font-bold text-ink mb-3">
@@ -35,7 +35,7 @@ function CheckEmailContent() {
 
         <p className="text-ink-faint text-xs mt-6">
           Wrong email?{" "}
-          <a href={`/auth/login?signup=1&next=${encodeURIComponent(next)}`} className="text-citrus-dark font-semibold">
+          <a href={`/auth/login?signup=1&next=${encodeURIComponent(next)}`} className="text-slate font-semibold">
             Go back
           </a>
         </p>

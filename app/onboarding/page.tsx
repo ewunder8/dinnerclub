@@ -34,7 +34,7 @@ export default async function OnboardingPage(props: {
     null;
 
   return (
-    <main className="min-h-screen bg-snow flex items-center justify-center p-6">
+    <main className="min-h-screen bg-surface flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <div className="text-center mb-10">
           <h1 className="font-sans text-4xl font-extrabold text-ink">

@@ -38,7 +38,7 @@ export default async function HomePage() {
         <div className="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
           <a
             href="/auth/login"
-            className="flex-1 bg-citrus-dark text-white font-bold py-4 px-8 rounded-xl hover:bg-citrus transition-colors text-center"
+            className="flex-1 bg-white text-slate font-bold py-4 px-8 rounded-xl hover:bg-white/90 transition-colors text-center"
           >
             Start your club →
           </a>
@@ -49,13 +49,13 @@ export default async function HomePage() {
             Log in
           </a>
         </div>
-        <p className="text-white/30 text-sm mt-5">Invite-only clubs. Free to use.</p>
+        <p className="text-white/70 text-sm mt-5">Invite-only clubs. Free to use.</p>
       </section>
 
       {/* How it works */}
       <section className="border-t border-white/8 py-20 px-6">
         <div className="max-w-4xl mx-auto">
-          <p className="text-center text-white/40 text-xs uppercase tracking-widest font-semibold mb-12">
+          <p className="text-center text-white/70 text-xs uppercase tracking-widest font-semibold mb-12">
             How it works
           </p>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
@@ -94,10 +94,10 @@ export default async function HomePage() {
               <div key={step} className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-3xl">{emoji}</span>
-                  <span className="text-white/20 text-xs font-mono">{step}</span>
+                  <span className="text-white/70 text-xs font-mono">{step}</span>
                 </div>
                 <h3 className="font-sans text-xl font-bold">{title}</h3>
-                <p className="text-white/50 text-sm leading-relaxed">{desc}</p>
+                <p className="text-white/70 text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -107,7 +107,7 @@ export default async function HomePage() {
       {/* Features */}
       <section className="border-t border-white/8 py-20 px-6 bg-white/3">
         <div className="max-w-4xl mx-auto">
-          <p className="text-center text-white/40 text-xs uppercase tracking-widest font-semibold mb-12">
+          <p className="text-center text-white/70 text-xs uppercase tracking-widest font-semibold mb-12">
             Built for friend groups
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -149,7 +149,7 @@ export default async function HomePage() {
               >
                 <p className="text-2xl mb-3">{emoji}</p>
                 <h3 className="font-semibold text-white mb-1.5">{title}</h3>
-                <p className="text-white/50 text-sm leading-relaxed">{desc}</p>
+                <p className="text-white/70 text-sm leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -162,12 +162,12 @@ export default async function HomePage() {
           <h2 className="font-sans text-4xl font-black mb-4">
             Ready to eat?
           </h2>
-          <p className="text-white/50 mb-8">
+          <p className="text-white/70 mb-8">
             Create a club, invite your crew, and never argue about where to eat again.
           </p>
           <a
             href="/auth/login"
-            className="inline-block bg-citrus-dark text-white font-bold py-4 px-10 rounded-xl hover:bg-citrus transition-colors"
+            className="inline-block bg-white text-slate font-bold py-4 px-10 rounded-xl hover:bg-white/90 transition-colors"
           >
             Start your club →
           </a>
@@ -176,10 +176,10 @@ export default async function HomePage() {
 
       {/* Footer */}
       <footer className="border-t border-white/8 py-8 px-6 text-center">
-        <p className="text-white/20 text-xs">
+        <p className="text-white/70 text-xs">
           © {new Date().getFullYear()} dinnerclub. Dinner is better together.
         </p>
-        <div className="flex justify-center gap-5 mt-3 text-white/50 text-xs">
+        <div className="flex justify-center gap-5 mt-3 text-white/70 text-xs">
           <a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a>
           <a href="/terms" className="hover:text-white transition-colors">Terms of Service</a>
         </div>

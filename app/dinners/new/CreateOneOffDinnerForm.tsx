@@ -253,7 +253,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
 
   if (step === 1) {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav />
         <div className="max-w-lg mx-auto px-6 py-8">
           <StepDots step={1} />
@@ -277,7 +277,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
                   className={cn(
                     "w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all",
                     selectedEmoji === e
-                      ? "bg-citrus/15 ring-2 ring-citrus-dark scale-110"
+                      ? "bg-slate/5 ring-2 ring-slate scale-110"
                       : "bg-white border border-black/8 hover:border-slate/30"
                   )}
                 >
@@ -340,7 +340,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
             </div>
           )}
 
-          {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+          {error && <p className="text-red-700 text-sm mb-4">{error}</p>}
 
           <button
             type="button"
@@ -359,7 +359,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
 
   if (step === 2) {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav onBack={() => setStep(1)} />
         <div className="max-w-lg mx-auto px-6 py-8">
           <StepDots step={2} />
@@ -371,7 +371,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
 
           {/* Selected restaurant */}
           {selectedRestaurant && (
-            <div className="bg-citrus/8 border border-citrus/20 rounded-2xl px-5 py-4 mb-5 flex items-start justify-between gap-3">
+            <div className="bg-snow border border-black/8 rounded-2xl px-5 py-4 mb-5 flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold text-ink text-sm">{selectedRestaurant.name}</p>
                 {selectedRestaurant.address && (
@@ -417,7 +417,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
               </div>
             )}
           </div>
-          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
+          {searchError && <p className="text-red-700 text-sm mt-2">{searchError}</p>}
 
           {/* Beli URL — optional, shown after restaurant selected */}
           {selectedRestaurant && (
@@ -435,7 +435,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
             </div>
           )}
 
-          {error && <p className="text-red-500 text-sm mb-4 mt-4">{error}</p>}
+          {error && <p className="text-red-700 text-sm mb-4 mt-4">{error}</p>}
 
           <div className="mt-6">
             <button
@@ -455,7 +455,7 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
   // ── Step 3: Review → Create → Share ───────────────────────────
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <Nav onBack={createdDinnerId ? undefined : () => setStep(2)} />
       <div className="max-w-lg mx-auto px-6 py-8">
         <StepDots step={3} />
@@ -495,13 +495,13 @@ export default function CreateOneOffDinnerForm({ userCity }: { userCity: string 
               )}
             </div>
 
-            {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+            {error && <p className="text-red-700 text-sm mb-4">{error}</p>}
 
             <button
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full bg-citrus text-slate font-bold py-4 rounded-xl hover:bg-citrus/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full bg-slate text-white font-bold py-4 rounded-xl hover:bg-slate-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {loading ? "Creating…" : "Create dinner →"}
             </button>

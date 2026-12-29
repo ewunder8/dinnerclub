@@ -122,12 +122,12 @@ function LoginForm() {
   };
 
   return (
-    <main className="min-h-screen bg-snow flex items-center justify-center p-6">
+    <main className="min-h-screen bg-surface flex items-center justify-center p-6">
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-10">
           <h1 className="font-sans text-4xl font-black tracking-tight text-ink">
-            dinner<span className="text-citrus-dark">club</span>
+            dinner<span className="text-gold-ink">club</span>
           </h1>
           <p className="text-ink-muted text-sm mt-2">
             {isSignUp ? "Create your account" : "Welcome back"}
@@ -171,7 +171,7 @@ function LoginForm() {
             <div className="text-center">
               <p className="text-ink font-semibold mb-1">Check your inbox</p>
               <p className="text-ink-muted text-sm">We sent a password reset link to <span className="font-semibold text-ink">{email}</span>.</p>
-              <button onClick={() => { setForgotPassword(false); setResetSent(false); }} className="text-citrus-dark font-semibold text-sm mt-4">
+              <button onClick={() => { setForgotPassword(false); setResetSent(false); }} className="text-slate font-semibold text-sm mt-4">
                 Back to log in
               </button>
             </div>
@@ -237,7 +237,7 @@ function LoginForm() {
 
         {/* Feedback */}
         {error && (
-          <p role="alert" className="text-red-500 text-sm text-center mt-4">{error}</p>
+          <p role="alert" className="text-red-700 text-sm text-center mt-4">{error}</p>
         )}
         {notice && (
           <p role="status" className="text-ink text-sm text-center mt-4">{notice}</p>
@@ -249,7 +249,7 @@ function LoginForm() {
               type="button"
               onClick={handleResend}
               disabled={loading}
-              className="text-citrus-dark font-semibold disabled:opacity-50"
+              className="text-slate font-semibold disabled:opacity-50"
             >
               Send it again
             </button>
@@ -262,7 +262,7 @@ function LoginForm() {
             {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
             <button
               onClick={() => setIsSignUp(!isSignUp)}
-              className="text-citrus-dark font-semibold"
+              className="text-slate font-semibold"
             >
               {isSignUp ? "Log in" : "Sign up free"}
             </button>

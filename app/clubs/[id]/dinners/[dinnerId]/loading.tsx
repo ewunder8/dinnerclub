@@ -1,6 +1,6 @@
 export default function DinnerLoading() {
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center">
         <div className="flex-1"><div className="w-4 h-6 bg-white/20 rounded animate-pulse" /></div>
         <div className="w-24 h-5 bg-white/20 rounded-lg animate-pulse" />

@@ -103,11 +103,11 @@ function AddForm({ clubId, clubCity, onAdded }: { clubId: string; clubCity?: str
           </div>
         )}
       </div>
-      {searchError && <p className="text-red-500 text-sm">{searchError}</p>}
+      {searchError && <p className="text-red-700 text-sm">{searchError}</p>}
 
       {selected && (
         <>
-          <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-2.5">
+          <div className="bg-yes/5 border border-yes/30 rounded-xl px-4 py-2.5">
             <p className="font-semibold text-ink text-sm">{selected.name}</p>
             {selected.address && <p className="text-xs text-ink-muted mt-0.5 truncate">{selected.address}</p>}
           </div>
@@ -119,7 +119,7 @@ function AddForm({ clubId, clubCity, onAdded }: { clubId: string; clubCity?: str
             maxLength={200}
             className="w-full bg-surface border border-slate/20 rounded-xl px-4 py-3 text-ink placeholder-ink-faint focus:outline-none focus:border-slate transition-colors text-sm"
           />
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          {error && <p className="text-red-700 text-sm">{error}</p>}
           <button
             onClick={handleSubmit}
             disabled={submitting}
@@ -155,7 +155,7 @@ export default function WishlistSection({ clubId, userId, isOwner, items, clubCi
         </h3>
         <button
           onClick={() => setShowAdd((v) => !v)}
-          className="text-xs font-semibold text-citrus-dark hover:text-citrus transition-colors"
+          className="text-xs font-semibold text-slate hover:text-slate-light transition-colors"
         >
           {showAdd ? "Cancel" : "+ Add"}
         </button>
@@ -185,7 +185,7 @@ export default function WishlistSection({ clubId, userId, isOwner, items, clubCi
                 <button
                   onClick={() => handleRemove(item.id)}
                   disabled={removing === item.id}
-                  className="text-xs text-ink-muted hover:text-red-500 transition-colors shrink-0 mt-0.5 disabled:opacity-40"
+                  className="text-xs text-ink-muted hover:text-red-700 transition-colors shrink-0 mt-0.5 disabled:opacity-40"
                 >
                   {removing === item.id ? "…" : "Remove"}
                 </button>

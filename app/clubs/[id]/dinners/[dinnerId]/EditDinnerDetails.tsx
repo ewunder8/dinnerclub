@@ -213,7 +213,7 @@ export default function EditDinnerDetails({
                 className={cn(
                   "w-9 h-9 rounded-lg text-lg flex items-center justify-center transition-all",
                   emoji === e
-                    ? "bg-citrus/15 ring-2 ring-citrus-dark scale-110"
+                    ? "bg-slate/5 ring-2 ring-slate scale-110"
                     : "bg-white border border-black/8 hover:border-slate/30"
                 )}
               >
@@ -242,7 +242,7 @@ export default function EditDinnerDetails({
         <div>
           <label className="block text-xs font-semibold text-ink-muted mb-1.5">Restaurant</label>
           {restaurant && (
-            <div className="flex items-center justify-between bg-citrus/8 border border-citrus/20 rounded-xl px-4 py-2.5 mb-2">
+            <div className="flex items-center justify-between bg-snow border border-black/8 rounded-xl px-4 py-2.5 mb-2">
               <p className="text-sm font-medium text-ink">{restaurant.name}</p>
               <button type="button" onClick={() => setRestaurant(null)} className="text-ink-muted hover:text-ink text-base leading-none ml-2">×</button>
             </div>
@@ -275,7 +275,7 @@ export default function EditDinnerDetails({
               </div>
             )}
           </div>
-          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
+          {searchError && <p className="text-red-700 text-sm mt-2">{searchError}</p>}
         </div>
       )}
 
@@ -339,7 +339,7 @@ export default function EditDinnerDetails({
                 <button
                   onClick={() => handleRemoveCohost(c.userId)}
                   disabled={cohostLoading === c.userId}
-                  className="text-xs text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+                  className="text-xs text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
                 >
                   {cohostLoading === c.userId ? "…" : "Remove"}
                 </button>
@@ -353,7 +353,7 @@ export default function EditDinnerDetails({
                 className="flex items-center justify-between py-2 px-3 rounded-xl border border-black/8 hover:border-slate/30 hover:bg-black/3 transition-colors disabled:opacity-40"
               >
                 <span className="text-sm text-ink">{m.name}</span>
-                <span className="text-xs text-citrus-dark font-semibold">
+                <span className="text-xs text-slate font-semibold">
                   {cohostLoading === m.userId ? "…" : "+ Add"}
                 </span>
               </button>
@@ -401,7 +401,7 @@ export default function EditDinnerDetails({
         )}
       </div>
 
-      {error && <p className="text-red-500 text-xs">{error}</p>}
+      {error && <p className="text-red-700 text-xs">{error}</p>}
 
       <button
         onClick={handleSave}

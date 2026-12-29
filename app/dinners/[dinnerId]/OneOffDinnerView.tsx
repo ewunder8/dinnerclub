@@ -122,10 +122,10 @@ export default function OneOffDinnerView({
         )}
       </div>
 
-      {/* Restaurant card — citrus excitement style */}
+      {/* Restaurant card */}
       {restaurant && (
-        <div className="bg-citrus/10 border border-citrus/20 rounded-2xl px-5 py-5">
-          <p className="text-xs font-bold text-citrus-dark uppercase tracking-widest mb-2">Restaurant 🎉</p>
+        <div className="bg-snow border border-black/8 rounded-2xl px-5 py-5">
+          <p className="text-xs font-bold text-gold-ink uppercase tracking-widest mb-2">Restaurant 🎉</p>
           <p className="font-sans text-2xl font-bold text-ink">{restaurant.name}</p>
           {restaurant.address && (
             <p className="text-sm text-ink-muted mt-0.5">{restaurant.address}</p>
@@ -180,7 +180,7 @@ export default function OneOffDinnerView({
               disabled={isPending}
               className={`flex-1 py-3 rounded-xl text-sm font-semibold border transition-all disabled:opacity-40 ${
                 myRsvp?.status === "going"
-                  ? "bg-green-100 text-green-700 border-green-300"
+                  ? "bg-yes text-white border-yes"
                   : "bg-surface text-ink-muted border-black/10 hover:bg-black/5"
               }`}
             >
@@ -200,7 +200,7 @@ export default function OneOffDinnerView({
             </button>
           </div>
 
-          {rsvpError && <p className="text-red-500 text-xs mb-3">{rsvpError}</p>}
+          {rsvpError && <p className="text-red-700 text-xs mb-3">{rsvpError}</p>}
 
           {/* Guest list */}
           {rawRsvps.length === 0 ? (
@@ -216,12 +216,12 @@ export default function OneOffDinnerView({
                       {r.user_id === userId && <span className="text-ink-muted font-normal"> (you)</span>}
                     </span>
                   </a>
-                  <span className="ml-auto text-xs font-semibold text-green-700 bg-green-100 px-2.5 py-1 rounded-full">Going</span>
+                  <span className="ml-auto text-xs font-semibold text-yes bg-yes/10 px-2.5 py-1 rounded-full">Going</span>
                   {isCreator && r.user_id !== userId && (
                     <button
                       type="button"
                       onClick={() => handleRemoveRsvp(r.user_id)}
-                      className="text-xs text-ink-muted hover:text-red-500 transition-colors ml-1"
+                      className="text-xs text-ink-muted hover:text-red-700 transition-colors ml-1"
                       title="Remove RSVP"
                     >
                       ✕
@@ -243,7 +243,7 @@ export default function OneOffDinnerView({
                     <button
                       type="button"
                       onClick={() => handleRemoveRsvp(r.user_id)}
-                      className="text-xs text-ink-muted hover:text-red-500 transition-colors ml-1"
+                      className="text-xs text-ink-muted hover:text-red-700 transition-colors ml-1"
                       title="Remove RSVP"
                     >
                       ✕
@@ -280,13 +280,13 @@ export default function OneOffDinnerView({
                   href={generateGoogleCalendarURL(calEvent)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+                  className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
                 >
                   Google Calendar
                 </a>
                 <button
                   onClick={() => { downloadICSFile(calEvent); setCalendarOpen(false); }}
-                  className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+                  className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
                 >
                   Apple / Outlook (.ics)
                 </button>
@@ -311,7 +311,7 @@ export default function OneOffDinnerView({
             <div className="bg-white border border-black/8 rounded-2xl p-5 flex flex-col gap-3">
               <p className="text-sm font-semibold text-ink">Lock RSVPs?</p>
               <p className="text-sm text-ink-muted">No new people can join after this.</p>
-              {lockError && <p className="text-red-500 text-xs">{lockError}</p>}
+              {lockError && <p className="text-red-700 text-xs">{lockError}</p>}
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -341,7 +341,7 @@ export default function OneOffDinnerView({
           {!showCancelConfirm ? (
             <button
               onClick={() => setShowCancelConfirm(true)}
-              className="text-xs text-ink-muted hover:text-red-500 transition-colors"
+              className="text-xs text-ink-muted hover:text-red-700 transition-colors"
             >
               Cancel dinner
             </button>
@@ -351,7 +351,7 @@ export default function OneOffDinnerView({
               <button
                 onClick={handleCancelConfirm}
                 disabled={cancelling}
-                className="text-xs font-semibold text-red-500 hover:text-red-600 transition-colors disabled:opacity-40"
+                className="text-xs font-semibold text-red-700 hover:text-red-700 transition-colors disabled:opacity-40"
               >
                 {cancelling ? "Cancelling…" : "Yes, cancel"}
               </button>

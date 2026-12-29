@@ -99,7 +99,7 @@ export default function DinnerComments({ dinnerId, userId, comments }: Props) {
                   {isMe && (
                     <button
                       onClick={() => handleDelete(c.id)}
-                      className="text-xs text-ink-muted hover:text-red-500 transition-colors"
+                      className="text-xs text-ink-muted hover:text-red-700 transition-colors"
                     >
                       ✕
                     </button>
@@ -129,7 +129,7 @@ export default function DinnerComments({ dinnerId, userId, comments }: Props) {
         {body.length > MAX_LENGTH * 0.8 && (
           <p className="text-xs text-ink-muted text-right px-4 pb-3">{MAX_LENGTH - body.length} left</p>
         )}
-        {error && <p className="text-xs text-red-500 px-4 pb-3">{error}</p>}
+        {error && <p className="text-xs text-red-700 px-4 pb-3">{error}</p>}
       </div>
     </section>
   );

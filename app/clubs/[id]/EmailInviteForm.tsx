@@ -45,7 +45,7 @@ export default function EmailInviteForm({ token }: Props) {
         </button>
       </div>
       {status === "error" && (
-        <p className="text-red-500 text-xs">Failed to send. Try again.</p>
+        <p className="text-red-700 text-xs">Failed to send. Try again.</p>
       )}
     </form>
   );

@@ -44,7 +44,7 @@ type Props = {
 const URGENCY_STYLES: Record<UrgencyLevel, { banner: string; label: string; sublabel: string }> = {
   far:      { banner: "bg-slate text-white",                   label: "text-white",        sublabel: "text-white/75" },
   soon:     { banner: "bg-slate-light text-white",             label: "text-white",        sublabel: "text-white/80" },
-  imminent: { banner: "bg-citrus-dark text-white",             label: "text-white",        sublabel: "text-white/90" },
+  imminent: { banner: "bg-slate text-white",             label: "text-white",        sublabel: "text-white/90" },
   past:     { banner: "bg-black/5 border border-black/10",     label: "text-ink",          sublabel: "text-ink-muted" },
 };
 
@@ -208,8 +208,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                   href={currentBeliUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 text-center text-xs font-semibold text-white px-3 py-2.5 rounded-xl transition-colors hover:opacity-90"
-                  style={{ backgroundColor: "#265B5B" }}
+                  className="flex-1 text-center text-xs font-semibold text-ink-muted border border-black/10 px-3 py-2.5 rounded-xl hover:bg-black/5 transition-colors"
                 >
                   Beli
                 </a>
@@ -241,7 +240,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                 onChange={(e) => setBeliInput(e.target.value)}
                 className="w-full bg-surface border border-slate/20 rounded-xl px-3 py-2 text-sm text-ink placeholder-ink-faint focus:outline-none focus:border-slate transition-colors"
               />
-              {beliError && <p className="text-xs text-red-500">{beliError}</p>}
+              {beliError && <p className="text-xs text-red-700">{beliError}</p>}
               <div className="flex gap-2">
                 <button
                   onClick={handleSaveBeli}
@@ -337,7 +336,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                   "flex-1 text-sm font-semibold py-3 rounded-xl border transition-all disabled:opacity-40",
                   myRsvp?.status === s
                     ? s === "going"
-                      ? "bg-green-100 text-green-700 border-green-300"
+                      ? "bg-yes text-white border-yes"
                       : "bg-black/8 text-ink border-black/20"
                     : "bg-surface text-ink-muted border-black/10 hover:bg-black/5"
                 )}
@@ -347,7 +346,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
             ))}
           </div>
 
-          {rsvpError && <p className="text-red-500 text-xs mb-3">{rsvpError}</p>}
+          {rsvpError && <p className="text-red-700 text-xs mb-3">{rsvpError}</p>}
 
           {/* Plus ones stepper */}
           {plusOnesEnabled && myRsvp?.status === "going" && (
@@ -410,7 +409,7 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                     <button
                       type="button"
                       onClick={() => handleRemoveRsvp(r.user_id)}
-                      className="ml-auto text-xs text-ink-muted hover:text-red-500 transition-colors"
+                      className="ml-auto text-xs text-ink-muted hover:text-red-700 transition-colors"
                       title="Remove RSVP"
                     >
                       ✕
@@ -447,13 +446,13 @@ export default function CountdownView({ dinner, restaurant, rsvps, userId, clubN
                 href={generateGoogleCalendarURL(calendarEvent)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+                className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
               >
                 Google Calendar
               </a>
               <button
                 onClick={() => { downloadICSFile(calendarEvent); setCalendarOpen(false); }}
-                className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+                className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
               >
                 Apple / Outlook (.ics)
               </button>

@@ -14,16 +14,16 @@ module.exports = {
           light:   "#3a4460",
           faint:   "#eef0f8",
         },
-        // Accent — Citrus
-        citrus: {
-          DEFAULT: "#f5c842",
-          dark:    "#c49a00",
-          light:   "#fff8d6",
-        },
+        // Gold — only the logo, and the one-off card
+        citrus:  "#f5c842",
+        "gold-ink": "#6b5509", // small gold text on white
+        // Answers: yes, and maybe or waiting. No is ink-muted.
+        yes:     "#1f6b45",
+        maybe:   "#a9bdf5",
         // Neutrals
         ink:     "#1a1f30",
         "ink-muted": "#4a5270",
-        "ink-faint": "#8a90a8",
+        "ink-faint": "#666d86",
         snow:    "#f2f3f6",
         surface: "#ffffff",
       },

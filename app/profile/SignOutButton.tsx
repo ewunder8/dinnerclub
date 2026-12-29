@@ -18,7 +18,7 @@ export default function SignOutButton({ variant = "light" }: { variant?: "light"
       className={
         variant === "dark"
           ? "text-sm text-white/60 hover:text-white transition-colors"
-          : "w-full text-center text-sm text-ink-muted hover:text-red-500 transition-colors py-2"
+          : "w-full text-center text-sm text-ink-muted hover:text-red-700 transition-colors py-2"
       }
     >
       Sign out

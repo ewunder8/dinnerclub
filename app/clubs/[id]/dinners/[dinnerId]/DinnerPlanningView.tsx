@@ -137,16 +137,16 @@ function StageTracker({
               <span
                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                   isDone
-                    ? "bg-green-500"
+                    ? "bg-yes"
                     : isActive
-                    ? "bg-blue-500"
+                    ? "bg-slate"
                     : "bg-black/15"
                 }`}
               />
               <span
                 className={`text-sm ${
                   isDone
-                    ? "text-green-600 font-medium"
+                    ? "text-yes font-medium"
                     : isActive
                     ? "text-ink font-bold"
                     : "text-ink-muted"
@@ -299,7 +299,7 @@ export default function DinnerPlanningView({
         <>
           <div>
             {dinner.target_date && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full mb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-yes/10 text-yes px-3 py-1 rounded-full mb-3">
                 ✓ {formatDateLong(dinner.target_date)}
               </span>
             )}
@@ -310,9 +310,9 @@ export default function DinnerPlanningView({
           </div>
 
           {dietaryRestrictions.length > 0 && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
-              <p className="text-xs font-semibold text-amber-700 mb-1">Group dietary needs</p>
-              <p className="text-sm text-amber-800">{dietaryRestrictions.join(" · ")}</p>
+            <div className="bg-snow border border-black/8 rounded-2xl px-4 py-3">
+              <p className="text-xs font-semibold text-ink mb-1">Group dietary needs</p>
+              <p className="text-sm text-ink">{dietaryRestrictions.join(" · ")}</p>
             </div>
           )}
 
@@ -345,8 +345,8 @@ export default function DinnerPlanningView({
       {stage === "winner" && (
         <>
           {/* Excitement header */}
-          <div className="bg-citrus/10 border border-citrus/20 rounded-2xl px-5 py-5">
-            <p className="text-xs font-bold text-citrus-dark uppercase tracking-widest mb-2">Restaurant chosen 🎉</p>
+          <div className="bg-snow border border-black/8 rounded-2xl px-5 py-5">
+            <p className="text-xs font-bold text-gold-ink uppercase tracking-widest mb-2">Restaurant chosen 🎉</p>
             {winnerRestaurant ? (
               <>
                 <p className="font-sans text-2xl font-bold text-ink">{winnerRestaurant.name}</p>
@@ -376,7 +376,7 @@ export default function DinnerPlanningView({
                       href={winnerRestaurant.beli_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs font-semibold text-citrus-dark border border-citrus/30 bg-white rounded-lg px-3 py-2 hover:bg-citrus/5 transition-colors"
+                      className="text-xs font-semibold text-slate border border-black/10 bg-white rounded-lg px-3 py-2 hover:bg-black/5 transition-colors"
                     >
                       Beli →
                     </a>

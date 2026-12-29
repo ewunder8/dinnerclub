@@ -104,10 +104,10 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
 
       {/* Waitlisted banner — visible to everyone */}
       {isWaitlistedDinner && (
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 flex items-start gap-3">
+        <div className="bg-maybe border border-maybe rounded-2xl px-5 py-4 flex items-start gap-3">
           <span className="text-xl shrink-0">⏳</span>
           <div>
-            <p className="font-semibold text-amber-800 text-sm">
+            <p className="font-semibold text-ink text-sm">
               {waitlistedAttempts.length === 0
                 ? "On the waitlist"
                 : waitlistedAttempts.length === 1
@@ -115,11 +115,11 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
                 : `${waitlistedAttempts.length} people on the waitlist`}
             </p>
             {waitlistedAttempts.length > 1 && (
-              <p className="text-xs text-amber-700 mt-0.5">
+              <p className="text-xs text-ink mt-0.5">
                 {waitlistedAttempts.map((a) => a.users?.name || a.users?.email?.split("@")[0] || "Member").join(", ")}
               </p>
             )}
-            <p className="text-xs text-amber-700 mt-0.5">
+            <p className="text-xs text-ink mt-0.5">
               Fingers crossed — they'll update the group when a table opens up.
             </p>
           </div>
@@ -139,7 +139,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
             <div className="flex flex-col gap-2 mb-4">
               {activeAttempts.map((a) => (
                 <div key={a.id} className="flex items-center gap-3">
-                  <div className="w-7 h-7 rounded-full bg-citrus/15 flex items-center justify-center text-citrus-dark text-xs font-bold shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-black/5 flex items-center justify-center text-ink text-xs font-bold shrink-0">
                     {(a.users?.name || a.users?.email || "M").slice(0, 1).toUpperCase()}
                   </div>
                   <span className="text-sm text-ink">
@@ -151,7 +151,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
             </div>
           )}
 
-          {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+          {error && <p className="text-red-700 text-xs mt-2">{error}</p>}
 
           <div className="flex gap-2 mt-3 flex-wrap">
             {/* Can't toggle attempt once waitlisted — just show the join waitlist option */}
@@ -164,7 +164,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
                   isAttempting
                     ? "bg-black/5 text-ink hover:bg-black/10"
                     : activeAttempts.length === 0
-                    ? "bg-citrus text-slate hover:bg-citrus/90"
+                    ? "bg-slate text-white hover:bg-slate-light"
                     : "bg-slate text-white hover:bg-slate-light"
                 )}
               >
@@ -177,14 +177,14 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
                 <button
                   onClick={handleSetWaitlisted}
                   disabled={loading}
-                  className="flex-1 py-3 rounded-xl font-semibold text-sm bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-all disabled:opacity-40"
+                  className="flex-1 py-3 rounded-xl font-semibold text-sm bg-maybe text-ink border border-maybe hover:bg-maybe/80 transition-all disabled:opacity-40"
                 >
                   {loading ? "…" : "We're on the waitlist"}
                 </button>
                 <button
                   onClick={handleGotIt}
                   disabled={loading}
-                  className="flex-1 py-3 rounded-xl font-semibold text-sm bg-green-100 text-green-600 border border-green-300 hover:bg-green-200 transition-all disabled:opacity-40"
+                  className="flex-1 py-3 rounded-xl font-semibold text-sm bg-yes text-white border border-yes hover:bg-yes/90 transition-all disabled:opacity-40"
                 >
                   {loading ? "…" : "I got it! →"}
                 </button>
@@ -196,7 +196,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
               <button
                 onClick={handleSetWaitlisted}
                 disabled={loading}
-                className="flex-1 py-3 rounded-xl font-semibold text-sm bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-all disabled:opacity-40"
+                className="flex-1 py-3 rounded-xl font-semibold text-sm bg-maybe text-ink border border-maybe hover:bg-maybe/80 transition-all disabled:opacity-40"
               >
                 {loading ? "…" : "I'm also on the waitlist"}
               </button>
@@ -218,14 +218,14 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
             <button
               onClick={handleGotIt}
               disabled={loading}
-              className="flex-1 py-3 rounded-xl font-semibold text-sm bg-green-100 text-green-600 border border-green-300 hover:bg-green-200 transition-all disabled:opacity-40"
+              className="flex-1 py-3 rounded-xl font-semibold text-sm bg-yes text-white border border-yes hover:bg-yes/90 transition-all disabled:opacity-40"
             >
               {loading ? "…" : "I got the table! →"}
             </button>
             <button
               onClick={handleGiveUp}
               disabled={loading}
-              className="flex-1 py-3 rounded-xl font-semibold text-sm bg-black/5 text-ink-muted hover:text-red-500 hover:bg-red-50 transition-all disabled:opacity-40"
+              className="flex-1 py-3 rounded-xl font-semibold text-sm bg-black/5 text-ink-muted hover:text-ink hover:bg-black/10 transition-all disabled:opacity-40"
             >
               {loading ? "…" : "No luck"}
             </button>
@@ -235,7 +235,7 @@ export default function ReservationAttempts({ dinnerId, clubId, userId, attempts
 
       {/* Crown — show who got it */}
       {succeededAttempt && (
-        <div className="bg-citrus-light border border-citrus/30 rounded-2xl p-4 flex items-center gap-3">
+        <div className="bg-snow border border-black/8 rounded-2xl p-4 flex items-center gap-3">
           <span className="text-2xl">👑</span>
           <div>
             <p className="font-semibold text-ink text-sm">

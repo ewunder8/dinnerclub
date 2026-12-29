@@ -10,7 +10,7 @@ export function LegalPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-snow">
+    <div className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center">
         <div className="flex-1">
           <a href="/" aria-label="Back to home" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none">←</a>
@@ -26,7 +26,7 @@ export function LegalPage({
         <p className="text-ink-faint text-sm mb-6">Last updated {LEGAL_UPDATED}</p>
         <p className="text-ink leading-relaxed mb-10">{intro}</p>
         <div className="flex flex-col gap-8">{children}</div>
-        <footer className="border-t border-black/8 mt-12 pt-6 flex gap-5 text-sm font-semibold text-citrus-dark">
+        <footer className="border-t border-black/8 mt-12 pt-6 flex gap-5 text-sm font-semibold text-slate">
           <a href="/privacy" className="hover:underline">Privacy Policy</a>
           <a href="/terms" className="hover:underline">Terms of Service</a>
         </footer>
@@ -56,7 +56,7 @@ export function LegalList({ items }: { items: React.ReactNode[] }) {
 
 export function ContactLink() {
   return (
-    <a href={`mailto:${CONTACT_EMAIL}`} className="text-citrus-dark font-semibold hover:underline">
+    <a href={`mailto:${CONTACT_EMAIL}`} className="text-slate font-semibold hover:underline">
       {CONTACT_EMAIL}
     </a>
   );

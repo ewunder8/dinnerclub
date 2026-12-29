@@ -3,22 +3,10 @@
 import { useEffect, useState } from "react";
 import type { Article } from "@/lib/editorial";
 
-const SOURCE_META: Record<
-  Article["source"],
-  { label: string; badgeClass: string }
-> = {
-  eater: {
-    label: "Eater",
-    badgeClass: "bg-red-600 text-white",
-  },
-  blockclub: {
-    label: "Block Club Eats",
-    badgeClass: "bg-emerald-700 text-white",
-  },
-  resy: {
-    label: "Resy",
-    badgeClass: "bg-red-800 text-white",
-  },
+const SOURCE_LABELS: Record<Article["source"], string> = {
+  eater: "Eater",
+  blockclub: "Block Club Eats",
+  resy: "Resy",
 };
 
 function formatRelativeDate(isoString: string): string {
@@ -108,7 +96,7 @@ export default function EditorialFeed({ city, cityName }: { city: string; cityNa
         <>
           <div className="flex flex-col gap-3">
             {shown.map((article, i) => {
-              const meta = SOURCE_META[article.source];
+              const label = SOURCE_LABELS[article.source];
               return (
                 <a
                   key={i}
@@ -121,9 +109,9 @@ export default function EditorialFeed({ city, cityName }: { city: string; cityNa
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1.5">
                         <span
-                          className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${meta.badgeClass}`}
+                          className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-black/5 text-ink-muted"
                         >
-                          {meta.label}
+                          {label}
                         </span>
                         <span className="text-[11px] text-ink-faint">
                           {formatRelativeDate(article.publishedAt)}

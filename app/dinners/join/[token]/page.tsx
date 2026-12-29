@@ -60,12 +60,12 @@ export default async function JoinOneOffDinnerPage(props: {
   }
 
   return (
-    <main className="min-h-screen bg-snow flex items-center justify-center px-6">
+    <main className="min-h-screen bg-surface flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
         {/* Logo */}
         <div className="text-center mb-8">
           <h1 className="font-sans text-3xl font-black tracking-tight text-ink">
-            dinner<span className="text-citrus-dark">club</span>
+            dinner<span className="text-gold-ink">club</span>
           </h1>
         </div>
 
@@ -108,7 +108,7 @@ export default async function JoinOneOffDinnerPage(props: {
           <div className="flex flex-col gap-3">
             <Link
               href={loginPath(returnPath, { signup: true })}
-              className="block w-full bg-citrus text-slate font-bold py-4 rounded-xl text-center hover:bg-citrus/90 transition-colors text-sm"
+              className="block w-full bg-slate text-white font-bold py-4 rounded-xl text-center hover:bg-slate-light transition-colors text-sm"
             >
               Create a free account to join →
             </Link>

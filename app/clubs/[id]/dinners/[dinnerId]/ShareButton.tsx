@@ -39,7 +39,7 @@ export default function ShareButton({ label = "Share", message, url }: Props) {
         <div className="mt-2 bg-white border border-black/8 rounded-2xl p-4 flex flex-col gap-2">
           <button
             onClick={handleCopy}
-            className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+            className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
           >
             Copy link
           </button>
@@ -47,7 +47,7 @@ export default function ShareButton({ label = "Share", message, url }: Props) {
             href={`https://wa.me/?text=${encodeURIComponent(text)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-left text-sm font-semibold text-ink hover:text-citrus-dark transition-colors px-2 py-1.5"
+            className="text-left text-sm font-semibold text-ink hover:text-slate-light transition-colors px-2 py-1.5"
             onClick={() => setOpen(false)}
           >
             WhatsApp

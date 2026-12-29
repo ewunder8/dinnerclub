@@ -46,7 +46,7 @@ export default async function ClubSettingsPage(props: {
     }));
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center">
         <div className="flex-1">
           <a href={`/clubs/${params.id}`} className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none">←</a>
@@ -123,7 +123,7 @@ export default async function ClubSettingsPage(props: {
         {isMainOwner && (
           <section className="bg-white border border-red-100 rounded-2xl overflow-hidden">
             <div className="px-5 py-3 border-b border-red-100">
-              <h3 className="text-xs font-bold text-red-400 uppercase tracking-widest">Danger zone</h3>
+              <h3 className="text-xs font-bold text-red-700 uppercase tracking-widest">Danger zone</h3>
             </div>
             <div className="p-5">
               <p className="text-sm text-ink-muted mb-4">Permanently delete this club and all its dinners.</p>

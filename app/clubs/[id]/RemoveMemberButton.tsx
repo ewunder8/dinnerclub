@@ -27,7 +27,7 @@ export default function RemoveMemberButton({
     <button
       onClick={handleRemove}
       disabled={loading}
-      className="text-xs text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+      className="text-xs text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
     >
       {loading ? "…" : "Remove"}
     </button>

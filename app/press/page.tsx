@@ -19,7 +19,7 @@ export default async function PressPage() {
   const city = newsCity(profile?.city);
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center">
         <div className="flex-1">
           <a href="/dashboard" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none">←</a>

@@ -200,7 +200,7 @@ function PostForm({ clubId, clubCity, onPosted }: { clubId: string; clubCity: st
         maxLength={200}
         className="w-full bg-surface border border-slate/20 rounded-xl px-4 py-3 text-ink placeholder-ink-faint focus:outline-none focus:border-slate transition-colors text-sm"
       />
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-700 text-sm">{error}</p>}
       <button
         onClick={handleSubmit}
         disabled={submitting}
@@ -282,14 +282,14 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
             <button
               onClick={handleClose}
               disabled={loading}
-              className="text-xs text-ink-muted hover:text-red-500 transition-colors shrink-0 mt-0.5 disabled:opacity-40"
+              className="text-xs text-ink-muted hover:text-red-700 transition-colors shrink-0 mt-0.5 disabled:opacity-40"
             >
               Close
             </button>
           ) : myRequest ? (
             <span className={`text-xs font-semibold shrink-0 mt-0.5 ${
-              myRequest.status === "confirmed" ? "text-green-600" :
-              myRequest.status === "declined" ? "text-red-500" : "text-ink-muted"
+              myRequest.status === "confirmed" ? "text-yes" :
+              myRequest.status === "declined" ? "text-ink-muted" : "text-ink-muted"
             }`}>
               {myRequest.status === "confirmed" ? "Confirmed!" :
                myRequest.status === "declined" ? "Declined" : "Requested"}
@@ -298,7 +298,7 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
             <button
               onClick={handleRequest}
               disabled={loading}
-              className="text-xs font-semibold text-citrus-dark hover:text-citrus transition-colors shrink-0 mt-0.5 disabled:opacity-40"
+              className="text-xs font-semibold text-slate hover:text-slate-light transition-colors shrink-0 mt-0.5 disabled:opacity-40"
             >
               I&apos;m in →
             </button>
@@ -312,7 +312,7 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
       {/* Confirmed member: calendar link */}
       {myRequest?.status === "confirmed" && (
         <div className="flex items-center gap-3 mt-1">
-          <span className="text-xs font-semibold text-green-600">You&apos;re confirmed!</span>
+          <span className="text-xs font-semibold text-yes">You&apos;re confirmed!</span>
           <a
             href={buildGcalUrl(seat.restaurant_name, seat.reservation_datetime)}
             target="_blank"
@@ -343,13 +343,13 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleRespondRequest(req.id, "confirmed")}
-                  className="text-xs font-semibold text-green-600 hover:text-green-700 transition-colors"
+                  className="text-xs font-semibold text-yes hover:text-yes/80 transition-colors"
                 >
                   Confirm
                 </button>
                 <button
                   onClick={() => handleRespondRequest(req.id, "declined")}
-                  className="text-xs text-ink-muted hover:text-red-500 transition-colors"
+                  className="text-xs text-ink-muted hover:text-red-700 transition-colors"
                 >
                   Decline
                 </button>
@@ -364,7 +364,7 @@ function SeatCard({ seat, userId }: { seat: OpenSeat; userId: string }) {
         <button
           onClick={handleWithdraw}
           disabled={loading}
-          className="text-xs text-ink-muted hover:text-red-500 transition-colors self-start disabled:opacity-40"
+          className="text-xs text-ink-muted hover:text-red-700 transition-colors self-start disabled:opacity-40"
         >
           Withdraw request
         </button>
@@ -392,7 +392,7 @@ export default function OpenSeatsSection({ clubId, userId, clubCity, openSeats }
         </div>
         <button
           onClick={() => setShowPost((v) => !v)}
-          className="text-xs font-semibold text-citrus-dark hover:text-citrus transition-colors shrink-0 ml-4"
+          className="text-xs font-semibold text-slate hover:text-slate-light transition-colors shrink-0 ml-4"
         >
           {showPost ? "Cancel" : "+ Post seat"}
         </button>

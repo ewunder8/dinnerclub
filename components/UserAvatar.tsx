@@ -31,14 +31,14 @@ export default function UserAvatar({ name, email, avatarUrl, size = "md" }: Prop
     }
     // Emoji avatar
     return (
-      <div className={`${sizeClass} rounded-full bg-citrus-dark flex items-center justify-center shrink-0`}>
+      <div className={`${sizeClass} rounded-full bg-slate-light ring-1 ring-white/30 flex items-center justify-center shrink-0`}>
         <span className={`${emojiTextSize[size]} leading-none`}>{avatarUrl}</span>
       </div>
     );
   }
 
   return (
-    <div className={`${sizeClass} rounded-full bg-citrus-dark flex items-center justify-center text-white font-bold shrink-0`}>
+    <div className={`${sizeClass} rounded-full bg-slate-light ring-1 ring-white/30 flex items-center justify-center text-white font-bold shrink-0`}>
       {initials}
     </div>
   );

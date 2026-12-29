@@ -94,7 +94,7 @@ export default function RsvpPanel({
             <button
               onClick={() => handleRsvp("going")}
               disabled={loading !== null}
-              className="flex-1 py-4 rounded-xl font-bold text-sm bg-green-500 text-white hover:bg-green-600 transition-all disabled:opacity-40"
+              className="flex-1 py-4 rounded-xl font-bold text-sm bg-yes text-white hover:bg-yes/90 transition-all disabled:opacity-40"
             >
               {loading === "going" ? "…" : "I'm in 🙌"}
             </button>
@@ -134,9 +134,9 @@ export default function RsvpPanel({
               <span
                 className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${
                   m.status === "going"
-                    ? "bg-green-100 text-green-700"
+                    ? "bg-yes/10 text-yes"
                     : m.status === "not_going"
-                    ? "bg-red-50 text-red-400"
+                    ? "bg-ink-muted/10 text-ink-muted"
                     : "bg-black/5 text-ink-muted"
                 }`}
               >
@@ -155,8 +155,8 @@ export default function RsvpPanel({
               disabled={loading !== null}
               className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all disabled:opacity-40 ${
                 myStatus === "going"
-                  ? "bg-green-500 text-white"
-                  : "bg-black/5 text-ink-muted hover:bg-green-50 hover:text-green-700"
+                  ? "bg-yes text-white"
+                  : "bg-black/5 text-ink-muted hover:bg-yes/10 hover:text-yes"
               }`}
             >
               {loading === "going" ? "…" : "I'm in"}
@@ -166,8 +166,8 @@ export default function RsvpPanel({
               disabled={loading !== null}
               className={`flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all disabled:opacity-40 ${
                 myStatus === "not_going"
-                  ? "bg-red-100 text-red-500 border border-red-200"
-                  : "bg-black/5 text-ink-muted hover:bg-red-50 hover:text-red-400"
+                  ? "bg-ink-muted text-white"
+                  : "bg-black/5 text-ink-muted hover:bg-black/10"
               }`}
             >
               {loading === "not_going" ? "…" : "Can't make it"}

@@ -8,22 +8,22 @@
   /* The app only has a light theme, so phones in dark mode get it too */
   color-scheme: light;
 
-  /* Slate & Citrus */
   --slate:        #2b3245;
   --slate-light:  #3a4460;
   --slate-faint:  #eef0f8;
   --citrus:       #f5c842;
-  --citrus-dark:  #c49a00;
-  --citrus-light: #fff8d6;
+  --gold-ink:     #6b5509;
+  --yes:          #1f6b45;
+  --maybe:        #a9bdf5;
   --ink:          #1a1f30;
   --ink-muted:    #4a5270;
-  --ink-faint:    #8a90a8;
+  --ink-faint:    #666d86;
   --snow:         #f2f3f6;
   --surface:      #ffffff;
 }
 
 body {
-  background: var(--snow);
+  background: var(--surface);
   color: var(--ink);
   font-family: "Plus Jakarta Sans", sans-serif;
 }

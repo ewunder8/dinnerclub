@@ -14,7 +14,7 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center justify-between">
         <h1 className="font-sans text-2xl font-extrabold tracking-tight text-white">
           dinner<span className="text-citrus">club</span>

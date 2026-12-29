@@ -58,7 +58,7 @@ export default async function DinnerLinkPage(props: {
         dinner<span className="text-citrus">club</span>
       </p>
 
-      <div className="w-full max-w-md bg-snow rounded-3xl overflow-hidden shadow-2xl">
+      <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
         <div className="bg-slate-light p-8">
           <p className="text-white/80 text-sm mb-4">
             {intro}

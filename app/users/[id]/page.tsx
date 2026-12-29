@@ -158,7 +158,7 @@ export default async function UserProfilePage(props: {
   const displayName = profile.name || profile.email?.split("@")[0] || "Member";
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-4 py-4 flex items-center gap-3">
         <a href="/dashboard" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none shrink-0">←</a>
         <h1 className="flex-1 min-w-0 font-sans text-base font-bold text-white text-center leading-tight">{displayName}</h1>
@@ -202,11 +202,11 @@ export default async function UserProfilePage(props: {
 
         {/* Eaten together callout */}
         {!isOwnProfile && eatenTogether > 0 && (
-          <div className="bg-citrus/10 border border-citrus/20 rounded-2xl px-5 py-4 flex items-center gap-3">
+          <div className="bg-snow border border-black/8 rounded-2xl px-5 py-4 flex items-center gap-3">
             <span className="text-2xl">🍽️</span>
             <p className="text-sm font-semibold text-ink">
               You&apos;ve eaten together{" "}
-              <span className="text-citrus-dark">{eatenTogether} {eatenTogether === 1 ? "time" : "times"}</span>
+              <span className="text-gold-ink">{eatenTogether} {eatenTogether === 1 ? "time" : "times"}</span>
             </p>
           </div>
         )}
@@ -225,7 +225,7 @@ export default async function UserProfilePage(props: {
                   </span>
                 ))}
                 {avgPriceLevel && (
-                  <span className="px-3 py-1.5 bg-citrus/10 text-citrus-dark text-sm font-semibold rounded-full">
+                  <span className="px-3 py-1.5 bg-black/5 text-ink text-sm font-semibold rounded-full">
                     {formatPriceLevel(avgPriceLevel)} typical
                   </span>
                 )}
@@ -268,7 +268,7 @@ export default async function UserProfilePage(props: {
               {topRatings.map((r) => (
                 <div key={r.place_id} className="flex items-center justify-between px-5 py-3">
                   <span className="text-sm font-semibold text-ink">{r.name}</span>
-                  <span className="text-sm text-citrus-dark shrink-0 ml-3">{scoreToStars(r.overall_score)}</span>
+                  <span className="text-sm text-gold-ink shrink-0 ml-3">{scoreToStars(r.overall_score)}</span>
                 </div>
               ))}
             </div>

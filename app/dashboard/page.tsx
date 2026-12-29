@@ -232,7 +232,7 @@ export default async function DashboardPage(props: {
   }
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center justify-between">
         <h1 className="font-sans text-2xl font-extrabold tracking-tight text-white">
           dinner<span className="text-citrus">club</span>
@@ -244,7 +244,7 @@ export default async function DashboardPage(props: {
       <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
 
         {inviteError && (
-          <p role="alert" className="bg-citrus/8 border border-citrus/20 rounded-2xl px-5 py-4 text-sm text-ink">
+          <p role="alert" className="bg-snow border border-black/8 rounded-2xl px-5 py-4 text-sm text-ink">
             {inviteError}
           </p>
         )}
@@ -279,17 +279,17 @@ export default async function DashboardPage(props: {
 
         {/* ── Rate your dinner ── */}
         {unratedDinners.length > 0 && (
-          <section className="bg-citrus/8 border border-citrus/20 rounded-2xl overflow-hidden isolate">
-            <div className="px-5 py-3 border-b border-citrus/15">
-              <h2 className="text-xs font-bold text-citrus-dark uppercase tracking-widest">Rate your dinner</h2>
+          <section className="bg-snow border border-black/8 rounded-2xl overflow-hidden isolate">
+            <div className="px-5 py-3 border-b border-black/8">
+              <h2 className="text-xs font-bold text-gold-ink uppercase tracking-widest">Rate your dinner</h2>
             </div>
-            <div className="divide-y divide-citrus/10">
+            <div className="divide-y divide-black/5">
               {unratedDinners.map((dinner) => {
                 const club = clubMap[dinner.club_id!];
                 const restaurantName = dinner.winning_restaurant_place_id ? restaurantMap[dinner.winning_restaurant_place_id] : null;
                 return (
                   <Link key={dinner.id} href={`/clubs/${dinner.club_id!}/dinners/${dinner.id}`}
-                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-citrus/5 transition-colors"
+                    className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-black/5 transition-colors"
                   >
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">{club?.emoji ?? "⭐"}</span>
@@ -298,7 +298,7 @@ export default async function DashboardPage(props: {
                         <p className="text-xs text-ink-muted mt-0.5">{club?.name}</p>
                       </div>
                     </div>
-                    <span className="text-xs font-semibold text-citrus-dark shrink-0">Rate →</span>
+                    <span className="text-xs font-semibold text-slate shrink-0">Rate →</span>
                   </Link>
                 );
               })}
@@ -329,7 +329,7 @@ export default async function DashboardPage(props: {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs font-bold text-citrus-dark">{countdown.label}</p>
+                      <p className="text-xs font-bold text-gold-ink">{countdown.label}</p>
                       <p className="text-xs text-ink-muted mt-0.5">
                         <LocalDate iso={dinner.reservation_datetime!} timeZone={dinner.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
                       </p>
@@ -352,7 +352,7 @@ export default async function DashboardPage(props: {
                         </p>
                       </div>
                     </div>
-                    <span className={`text-xs font-semibold shrink-0 ${isConfirmed ? "text-green-700" : "text-ink-muted"}`}>
+                    <span className={`text-xs font-semibold shrink-0 ${isConfirmed ? "text-yes" : "text-ink-muted"}`}>
                       {isConfirmed ? "All set" : "RSVPs open"}
                     </span>
                   </Link>
@@ -372,7 +372,7 @@ export default async function DashboardPage(props: {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs font-bold text-citrus-dark">{countdown.label}</p>
+                      <p className="text-xs font-bold text-gold-ink">{countdown.label}</p>
                       <p className="text-xs text-ink-muted mt-0.5">
                         <LocalDate iso={seat.reservation_datetime} timeZone={seat.timezone} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} />
                       </p>
@@ -418,9 +418,9 @@ export default async function DashboardPage(props: {
                     </div>
                     <span className={`text-xs font-semibold px-3 py-1 rounded-full shrink-0 ${
                       isVoteNow
-                        ? "text-citrus-dark bg-citrus/10"
+                        ? "text-ink bg-black/5"
                         : attempts?.succeeded
-                        ? "text-green-700 bg-green-100"
+                        ? "text-yes bg-yes/10"
                         : attempts?.attempting
                         ? "text-slate bg-slate/10"
                         : "text-ink-muted bg-black/5"
@@ -436,7 +436,7 @@ export default async function DashboardPage(props: {
 
         {/* ── Nothing active nudge ── */}
         {clubs.length > 0 && polls.length === 0 && upcoming.length === 0 && upcomingOneOffs.length === 0 && confirmedSeats.length === 0 && unratedDinners.length === 0 && (
-          <div className="bg-citrus/8 border border-citrus/20 rounded-2xl px-6 py-8 text-center">
+          <div className="bg-snow border border-black/8 rounded-2xl px-6 py-8 text-center">
             <p className="text-3xl mb-3">🍽️</p>
             <p className="font-semibold text-ink mb-1">Nothing cooking right now</p>
             <p className="text-ink-muted text-sm mb-5">
@@ -490,7 +490,7 @@ export default async function DashboardPage(props: {
           <section className="bg-white border border-black/8 rounded-2xl overflow-hidden isolate">
             <div className="px-5 py-3 border-b border-black/5 flex items-center justify-between">
               <h2 className="text-xs font-bold text-ink-muted uppercase tracking-widest">Your clubs</h2>
-              <Link href="/clubs/new" className="text-xs font-semibold text-citrus-dark hover:text-citrus transition-colors">
+              <Link href="/clubs/new" className="text-xs font-semibold text-slate hover:text-slate-light transition-colors">
                 + New club
               </Link>
             </div>
@@ -503,7 +503,7 @@ export default async function DashboardPage(props: {
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink">{club.name}</p>
                     {overdueMap[club.id] ? (
-                      <p className="text-xs text-amber-600 mt-0.5">
+                      <p className="text-xs text-ink-muted mt-0.5">
                         Last dinner {formatDaysSince(overdueMap[club.id])} · {club.frequency}
                       </p>
                     ) : club.city ? (
@@ -519,14 +519,13 @@ export default async function DashboardPage(props: {
 
         {/* ── Start a one-off dinner ── */}
         <Link href="/dinners/new"
-          className="flex items-center px-5 py-4 rounded-2xl transition-colors"
-          style={{ backgroundColor: "#c8952a" }}
+          className="flex items-center px-5 py-4 rounded-2xl bg-citrus hover:opacity-90 transition-opacity"
         >
           <div className="flex items-center gap-3">
             <span className="text-2xl">✨</span>
             <div>
-              <p className="font-semibold text-white text-sm">Start a one-off dinner</p>
-              <p className="text-xs text-white/80 mt-0.5">Birthday, special occasion, one-time plans</p>
+              <p className="font-semibold text-ink text-sm">Start a one-off dinner</p>
+              <p className="text-xs text-gold-ink mt-0.5">Birthday, special occasion, one-time plans</p>
             </div>
           </div>
         </Link>

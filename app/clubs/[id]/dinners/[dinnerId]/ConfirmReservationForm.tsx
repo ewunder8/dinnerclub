@@ -95,14 +95,14 @@ export default function ConfirmReservationForm({ dinnerId, topOptions, targetDat
                 className={cn(
                   "flex items-center gap-3 w-full px-4 py-3 rounded-xl border text-left transition-all",
                   selectedPlaceId === opt.place_id
-                    ? "bg-citrus/10 border-citrus-dark"
+                    ? "bg-slate/5 border-slate"
                     : "bg-white border-slate/20 hover:border-slate/40"
                 )}
               >
-                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${i === 0 ? "bg-citrus text-ink" : "bg-black/5 text-ink-muted"}`}>
+                <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${i === 0 ? "bg-slate text-white" : "bg-black/5 text-ink-muted"}`}>
                   {i + 1}
                 </span>
-                <span className={`text-sm font-semibold ${selectedPlaceId === opt.place_id ? "text-citrus-dark" : "text-ink"}`}>
+                <span className="text-sm font-semibold text-ink">
                   {opt.name}
                 </span>
               </button>
@@ -114,7 +114,7 @@ export default function ConfirmReservationForm({ dinnerId, topOptions, targetDat
       {/* Date & time */}
       <div>
         <label className="block text-sm font-semibold text-ink mb-1">
-          Date & time <span className="text-citrus-dark">*</span>
+          Date & time <span className="text-gold-ink">*</span>
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input
@@ -178,7 +178,7 @@ export default function ConfirmReservationForm({ dinnerId, topOptions, targetDat
               className={cn(
                 "py-2.5 px-4 rounded-xl border text-sm font-semibold transition-all",
                 platform === p.value
-                  ? "bg-citrus/10 border-citrus-dark text-citrus-dark"
+                  ? "bg-slate/5 border-slate text-ink"
                   : "bg-white border-slate/20 text-ink hover:border-slate/30"
               )}
             >
@@ -203,7 +203,7 @@ export default function ConfirmReservationForm({ dinnerId, topOptions, targetDat
         />
       </div>
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-700 text-sm">{error}</p>}
 
       <button
         type="submit"

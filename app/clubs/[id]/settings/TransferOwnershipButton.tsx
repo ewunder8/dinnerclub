@@ -53,7 +53,7 @@ export default function TransferOwnershipButton({
           <option key={m.user_id} value={m.user_id}>{m.name}</option>
         ))}
       </select>
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-700 text-sm">{error}</p>}
       <button
         onClick={handleTransfer}
         disabled={loading || !selectedUserId}

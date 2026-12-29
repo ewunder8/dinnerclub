@@ -19,12 +19,12 @@ export default async function UnsubscribePage(props: {
 
   if (!isValid) {
     return (
-      <div className="min-h-screen bg-snow flex items-center justify-center px-4">
+      <div className="min-h-screen bg-surface flex items-center justify-center px-4">
         <div className="bg-white border border-black/8 rounded-2xl px-8 py-10 max-w-sm w-full text-center">
           <p className="text-3xl mb-4">🚫</p>
           <p className="font-semibold text-ink text-lg mb-2">Invalid link</p>
           <p className="text-sm text-ink-muted">This unsubscribe link is invalid or has expired.</p>
-          <Link href="/" className="mt-6 inline-block text-sm font-semibold text-citrus-dark hover:underline">
+          <Link href="/" className="mt-6 inline-block text-sm font-semibold text-slate hover:underline">
             Go to dinnerclub →
           </Link>
         </div>
@@ -43,7 +43,7 @@ export default async function UnsubscribePage(props: {
   const isOff = (user?.email_notifications as Record<string, boolean> | null)?.[key] === false;
 
   return (
-    <div className="min-h-screen bg-snow flex items-center justify-center px-4">
+    <div className="min-h-screen bg-surface flex items-center justify-center px-4">
       <div className="bg-white border border-black/8 rounded-2xl px-8 py-10 max-w-sm w-full text-center">
         {isOff ? (
           <>

@@ -41,7 +41,7 @@ export default function GenerateInviteButton({ clubId }: { clubId: string }) {
       >
         {loading ? "Generating…" : "Generate invite link"}
       </button>
-      {error && <p className="text-red-500 text-sm mt-2">{error}</p>}
+      {error && <p className="text-red-700 text-sm mt-2">{error}</p>}
     </div>
   );
 }

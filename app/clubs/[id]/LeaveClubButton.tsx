@@ -20,7 +20,7 @@ export default function LeaveClubButton({ clubId, memberId }: { clubId: string; 
     <button
       onClick={handleLeave}
       disabled={loading}
-      className="text-sm text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+      className="text-sm text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
     >
       {loading ? "Leaving…" : "Leave club"}
     </button>

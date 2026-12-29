@@ -49,7 +49,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
       emoji: "📅",
       label: "Voting on dates",
       sublabel: "Help the group pick when to meet.",
-      chipColor: "bg-blue-100 text-blue-600",
+      chipColor: "bg-black/5 text-ink-muted",
     };
   }
 
@@ -59,7 +59,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
       emoji: "🗳️",
       label: "Voting on restaurants",
       sublabel: dateStr ? `Locked in for ${dateStr}` : "Vote on where to eat.",
-      chipColor: "bg-purple-100 text-purple-600",
+      chipColor: "bg-black/5 text-ink-muted",
     };
   }
 
@@ -70,7 +70,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
       sublabel: dinner.target_date
         ? `${formatDate(dinner.target_date)} · Are you in?`
         : "RSVP and claim a reservation.",
-      chipColor: "bg-amber-100 text-amber-600",
+      chipColor: "bg-black/5 text-ink-muted",
     };
   }
 
@@ -79,7 +79,7 @@ function getStageInfo(dinner: ActiveDinner, restaurantName: string | null): {
       emoji: "✅",
       label: restaurantName ?? "Dinner confirmed",
       sublabel: formatDateTime(dinner.reservation_datetime, dinner.timezone),
-      chipColor: "bg-green-100 text-green-700",
+      chipColor: "bg-yes/10 text-yes",
     };
   }
 
@@ -113,7 +113,7 @@ export default function ActiveDinnerCard({ dinner, clubId, restaurantName }: Pro
       <Link
         href={`/clubs/${clubId}/dinners/${dinner.id}`}
         className={`block rounded-2xl px-5 py-4 transition-all hover:opacity-90 ${
-          isImminent ? "bg-citrus-dark" : isSoon ? "bg-slate-light" : isPast ? "bg-black/5 border border-black/8" : "bg-slate"
+          isImminent ? "bg-slate" : isSoon ? "bg-slate-light" : isPast ? "bg-black/5 border border-black/8" : "bg-slate"
         }`}
       >
         <div className="flex items-center justify-between gap-4">

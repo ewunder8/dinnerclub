@@ -160,25 +160,20 @@ function RestaurantCard({
       className={cn(
         "w-full flex items-start gap-3 px-4 py-3.5 rounded-2xl border text-left transition-all",
         selected
-          ? "bg-citrus/10 border-citrus-dark"
+          ? "bg-slate/5 border-slate"
           : "bg-white border-black/10 hover:border-slate/30"
       )}
     >
       <div
         className={cn(
           "mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors",
-          selected ? "border-citrus-dark bg-citrus-dark" : "border-black/20"
+          selected ? "border-slate bg-slate" : "border-black/20"
         )}
       >
         {selected && <Check className="w-3 h-3 text-white" />}
       </div>
       <div className="min-w-0">
-        <p
-          className={cn(
-            "text-sm font-semibold leading-snug",
-            selected ? "text-citrus-dark" : "text-ink"
-          )}
-        >
+        <p className="text-sm font-semibold leading-snug text-ink">
           {restaurant.name}
         </p>
         {restaurant.address && (
@@ -486,7 +481,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
 
   if (step === 1) {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav onBack={() => router.back()} />
         <div className="max-w-lg mx-auto px-6 py-8">
           <StepDots step={1} />
@@ -556,7 +551,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
             </div>
           )}
 
-          {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+          {error && <p className="text-red-700 text-sm mb-4">{error}</p>}
 
           <button
             type="button"
@@ -582,7 +577,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
 
   if (step === 2) {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav onBack={() => setStep(1)} />
         <div className="max-w-lg mx-auto px-6 py-8">
           <StepDots step={2} />
@@ -648,9 +643,9 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
               </div>
             )}
           </div>
-          {searchError && <p className="text-red-500 text-sm mt-2">{searchError}</p>}
+          {searchError && <p className="text-red-700 text-sm mt-2">{searchError}</p>}
 
-          {error && <p className="text-red-500 text-sm mb-4 mt-4">{error}</p>}
+          {error && <p className="text-red-700 text-sm mb-4 mt-4">{error}</p>}
 
           <div className="mt-6">
             <button
@@ -676,7 +671,7 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
   const sharePath = clubId && inviteToken && createdDinnerId ? dinnerLinkPath(inviteToken, createdDinnerId) : dinnerPath;
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <Nav onBack={createdDinnerId ? undefined : () => setStep(2)} />
       <div className="max-w-lg mx-auto px-6 py-8">
         <StepDots step={3} />
@@ -732,12 +727,12 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
                         )}
                         className={`flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-semibold transition-all ${
                           selected
-                            ? "bg-citrus/10 border-citrus-dark text-ink"
+                            ? "bg-slate/5 border-slate text-ink"
                             : "bg-white border-black/8 text-ink hover:border-slate/30"
                         }`}
                       >
                         <span>{m.name}</span>
-                        {selected && <span className="text-citrus-dark text-xs">✓ Cohost</span>}
+                        {selected && <span className="text-ink text-xs">✓ Cohost</span>}
                       </button>
                     );
                   })}
@@ -784,13 +779,13 @@ export default function CreateDinnerForm({ clubId, clubName, clubEmoji, clubCity
               )}
             </div>
 
-            {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+            {error && <p className="text-red-700 text-sm mb-4">{error}</p>}
 
             <button
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="w-full bg-citrus text-slate font-bold py-4 rounded-xl hover:bg-citrus/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full bg-slate text-white font-bold py-4 rounded-xl hover:bg-slate-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {loading ? "Creating…" : clubId ? "Create dinner poll →" : "Create dinner →"}
             </button>

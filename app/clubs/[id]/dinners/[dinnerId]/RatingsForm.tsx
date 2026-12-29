@@ -55,7 +55,7 @@ function StarPicker({
               size === "lg" ? "text-4xl" : "text-2xl"
             )}
           >
-            <span className={(hover ?? value ?? 0) >= n ? "text-citrus-dark" : "text-black/15"}>
+            <span className={(hover ?? value ?? 0) >= n ? "text-gold-ink" : "text-black/15"}>
               ★
             </span>
           </button>
@@ -142,7 +142,7 @@ export default function RatingsForm({
             href={restaurant.beli_url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-citrus-dark border border-citrus/30 rounded-lg px-3 py-1.5 hover:bg-citrus/5 transition-colors"
+            className="inline-flex items-center gap-1.5 mt-3 text-xs font-semibold text-slate border border-black/10 rounded-lg px-3 py-1.5 hover:bg-black/5 transition-colors"
           >
             Review on Beli →
           </a>
@@ -190,7 +190,7 @@ export default function RatingsForm({
                     "px-4 py-2 rounded-xl border text-sm font-semibold transition-all",
                     wouldReturn === v
                       ? v
-                        ? "bg-green-100 border-green-300 text-green-600"
+                        ? "bg-yes border-yes text-white"
                         : "bg-black/10 border-black/20 text-ink"
                       : "bg-white border-black/10 text-ink-muted hover:border-black/20"
                   )}
@@ -213,7 +213,7 @@ export default function RatingsForm({
                   className={cn(
                     "px-3 py-1.5 rounded-full border text-sm transition-all",
                     tags.includes(tag)
-                      ? "bg-citrus/10 border-citrus-dark text-citrus-dark font-semibold"
+                      ? "bg-slate/5 border-slate text-ink font-semibold"
                       : "bg-white border-black/10 text-ink hover:border-slate/30"
                   )}
                 >
@@ -236,7 +236,7 @@ export default function RatingsForm({
             />
           </div>
 
-          {error && <p className="text-red-500 text-sm">{error}</p>}
+          {error && <p className="text-red-700 text-sm">{error}</p>}
         </form>
       )}
 
@@ -299,7 +299,7 @@ export default function RatingsForm({
 
       {/* Sticky submit button */}
       {ratingWindowOpen && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-snow/90 backdrop-blur-sm border-t border-black/8">
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-surface/90 backdrop-blur-sm border-t border-black/8">
           <button
             type="submit"
             form="rating-form"

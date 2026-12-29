@@ -47,7 +47,7 @@ export default function OneOffDinnerActions({ dinnerId }: { dinnerId: string }) 
         {!showCancelConfirm ? (
           <button
             onClick={() => setShowCancelConfirm(true)}
-            className="text-xs text-ink-muted hover:text-red-500 transition-colors"
+            className="text-xs text-ink-muted hover:text-red-700 transition-colors"
           >
             Cancel dinner
           </button>
@@ -57,7 +57,7 @@ export default function OneOffDinnerActions({ dinnerId }: { dinnerId: string }) 
             <button
               onClick={handleCancel}
               disabled={cancelling}
-              className="text-xs font-semibold text-red-500 hover:text-red-600 transition-colors disabled:opacity-40"
+              className="text-xs font-semibold text-red-700 hover:text-red-700 transition-colors disabled:opacity-40"
             >
               {cancelling ? "Cancelling…" : "Yes, cancel"}
             </button>

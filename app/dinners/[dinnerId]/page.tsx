@@ -127,7 +127,7 @@ export default async function OneOffDinnerPage(props: {
     const windowOpen = isRatingWindowOpen(dinner.ratings_open_until);
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav title={dinnerTitle} emoji={dinnerEmoji} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10">
           <div className="mb-6">
@@ -187,7 +187,7 @@ export default async function OneOffDinnerPage(props: {
     };
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav title={dinnerTitle} emoji={dinnerEmoji} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-5">
           <CountdownView
@@ -212,13 +212,13 @@ export default async function OneOffDinnerPage(props: {
   // ── Cancelled ──────────────────────────────────────────────────
   if (dinner.status === "cancelled") {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav title={dinnerTitle} emoji={dinnerEmoji} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10 text-center">
           <p className="text-4xl mb-4">❌</p>
           <h2 className="font-sans text-2xl font-bold text-ink mb-2">Dinner cancelled</h2>
           <p className="text-ink-muted text-sm">This dinner has been cancelled.</p>
-          <Link href="/dashboard" className="inline-block mt-6 text-sm font-semibold text-citrus-dark hover:underline">
+          <Link href="/dashboard" className="inline-block mt-6 text-sm font-semibold text-slate hover:underline">
             Back to dashboard →
           </Link>
         </div>
@@ -273,7 +273,7 @@ export default async function OneOffDinnerPage(props: {
   }));
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <Nav title={dinnerTitle} emoji={dinnerEmoji} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
       <div className="max-w-2xl mx-auto px-6 py-10">
         <OneOffDinnerView

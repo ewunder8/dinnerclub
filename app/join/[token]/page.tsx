@@ -63,19 +63,18 @@ export default async function JoinPage(props: {
       </p>
 
       {/* Club preview card */}
-      <div className="w-full max-w-md bg-snow rounded-3xl overflow-hidden shadow-2xl">
+      <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
         {/* Card header */}
         <div
-          className="p-8 relative overflow-hidden"
-          style={{ background: "linear-gradient(135deg, #2D4A3E, #1C1C1A)" }}
+          className="p-8 relative overflow-hidden bg-slate-light"
         >
-          <p className="text-white/60 text-sm mb-4">
+          <p className="text-white/80 text-sm mb-4">
             You&apos;ve been invited to join
           </p>
           <h1 className="font-sans text-3xl font-bold text-white mb-2">
             {club?.emoji} {club?.name}
           </h1>
-          <p className="text-white/50 text-sm mb-6">
+          <p className="text-white/80 text-sm mb-6">
             {members.length} {members.length === 1 ? "member" : "members"}{club?.city ? ` · ${club.city}` : ""}
           </p>
 
@@ -84,13 +83,13 @@ export default async function JoinPage(props: {
             {members.slice(0, 5).map((member: { name: string }, i: number) => (
               <div
                 key={i}
-                className="w-8 h-8 rounded-full bg-citrus-dark border-2 border-white/20 flex items-center justify-center text-white text-xs font-bold -ml-1 first:ml-0"
+                className="w-8 h-8 rounded-full bg-slate border-2 border-white/20 flex items-center justify-center text-white text-xs font-bold -ml-1 first:ml-0"
               >
                 {member.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}
               </div>
             ))}
             {members.length > 5 && (
-              <span className="text-white/40 text-sm ml-2">
+              <span className="text-white/80 text-sm ml-2">
                 +{members.length - 5} more
               </span>
             )}
@@ -112,7 +111,7 @@ export default async function JoinPage(props: {
       </div>
 
       {/* Expiry */}
-      <p className="text-white/25 text-xs mt-6">Valid until {expiryLabel}</p>
+      <p className="text-white/80 text-xs mt-6">Valid until {expiryLabel}</p>
     </main>
   );
 }

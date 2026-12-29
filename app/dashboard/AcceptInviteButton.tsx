@@ -30,7 +30,7 @@ export default function AcceptInviteButton({ inviteId }: { inviteId: string }) {
       >
         {loading ? "Joining…" : "Accept →"}
       </button>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-red-700">{error}</p>}
     </div>
   );
 }

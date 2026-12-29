@@ -265,7 +265,7 @@ export default async function DinnerPage(props: {
         }));
 
       return (
-        <main className="min-h-screen bg-snow">
+        <main className="min-h-screen bg-surface">
           <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
           <div className="max-w-2xl mx-auto px-6 py-10">
             <DinnerPlanningView
@@ -356,7 +356,7 @@ export default async function DinnerPage(props: {
     ];
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-5">
           <CountdownView
@@ -413,7 +413,7 @@ export default async function DinnerPage(props: {
     const windowOpen = isRatingWindowOpen(dinner.ratings_open_until);
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10">
           <div className="mb-6">
@@ -494,7 +494,7 @@ export default async function DinnerPage(props: {
     ];
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-8">
           <div>
@@ -527,7 +527,7 @@ export default async function DinnerPage(props: {
             {topOptions.map((opt, i) => (
               <div key={opt.place_id} className="p-5">
                 <div className="flex items-center gap-4">
-                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${i === 0 ? "bg-citrus text-ink" : "bg-black/5 text-ink-muted"}`}>
+                  <span className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${i === 0 ? "bg-slate text-white" : "bg-black/5 text-ink-muted"}`}>
                     {i + 1}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -552,7 +552,7 @@ export default async function DinnerPage(props: {
                         href={restaurant.beli_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs font-semibold text-citrus-dark border border-citrus/30 rounded-lg px-3 py-1.5 hover:bg-citrus/5 transition-colors"
+                        className="text-xs font-semibold text-slate border border-black/10 rounded-lg px-3 py-1.5 hover:bg-black/5 transition-colors"
                       >
                         Beli →
                       </a>
@@ -586,7 +586,7 @@ export default async function DinnerPage(props: {
   // ── Cancelled ────────────────────────────────────────────────
   if (dinner.status === "cancelled") {
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-20 text-center">
           <p className="text-4xl mb-4">🚫</p>
@@ -658,7 +658,7 @@ export default async function DinnerPage(props: {
     ];
 
     return (
-      <main className="min-h-screen bg-snow">
+      <main className="min-h-screen bg-surface">
         <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-8">
           <div>
@@ -683,7 +683,7 @@ export default async function DinnerPage(props: {
                   href={restaurant.beli_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-citrus-dark mt-2 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate mt-2 hover:underline"
                 >
                   View on Beli →
                 </a>
@@ -803,7 +803,7 @@ export default async function DinnerPage(props: {
 
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
 
       <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-8">
@@ -837,9 +837,9 @@ export default async function DinnerPage(props: {
 
         {/* Dietary restrictions banner */}
         {dietaryRestrictions.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
-            <p className="text-xs font-semibold text-amber-700 mb-1">Group dietary needs</p>
-            <p className="text-sm text-amber-800">{dietaryRestrictions.join(" · ")}</p>
+          <div className="bg-snow border border-black/8 rounded-2xl px-4 py-3">
+            <p className="text-xs font-semibold text-ink mb-1">Group dietary needs</p>
+            <p className="text-sm text-ink">{dietaryRestrictions.join(" · ")}</p>
           </div>
         )}
 
@@ -860,7 +860,7 @@ export default async function DinnerPage(props: {
                   key={m.userId}
                   className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${
                     m.voted
-                      ? "bg-green-50 text-green-700 border-green-200"
+                      ? "bg-yes/10 text-yes border-yes/20"
                       : "bg-surface text-ink-muted border-black/10"
                   }`}
                 >

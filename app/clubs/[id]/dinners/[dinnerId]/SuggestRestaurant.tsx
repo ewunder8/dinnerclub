@@ -126,13 +126,13 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
               <button
                 key={item.place_id}
                 onClick={() => handleSelectFromWishlist(item)}
-                className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-black/8 hover:border-citrus/40 hover:bg-citrus/5 transition-colors text-left"
+                className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-black/8 hover:border-slate/30 hover:bg-black/5 transition-colors text-left"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-ink text-sm truncate">{item.name}</p>
                   {item.address && <p className="text-xs text-ink-muted truncate mt-0.5">{item.address.replace(/, USA$/, "")}</p>}
                 </div>
-                <span className="text-xs font-semibold text-citrus-dark shrink-0 ml-3">+ Add</span>
+                <span className="text-xs font-semibold text-slate shrink-0 ml-3">+ Add</span>
               </button>
             ))}
           </div>
@@ -174,11 +174,11 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
         </div>
       )}
 
-      {searchError && <p className="text-red-500 text-sm">{searchError}</p>}
+      {searchError && <p className="text-red-700 text-sm">{searchError}</p>}
 
       {/* Selected restaurant */}
       {selected && (
-        <div className="bg-green-50 border border-green-300 rounded-xl px-4 py-3 flex items-start justify-between gap-3">
+        <div className="bg-yes/5 border border-yes/30 rounded-xl px-4 py-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-semibold text-ink text-sm">{selected.name}</p>
             {selected.address && <p className="text-xs text-ink-muted mt-0.5">{selected.address}</p>}
@@ -216,7 +216,7 @@ export default function SuggestRestaurant({ dinnerId, wishlist = [], clubCity }:
         </div>
       )}
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-700 text-sm">{error}</p>}
 
       {selected && (
         <button

@@ -184,7 +184,7 @@ export default async function ClubPage(props: {
   const isNewClub = members.length === 1 && !hasCompletedDinner && !hasAnyDinner;
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       {/* Nav */}
       <nav className="bg-slate px-4 py-4 flex items-center gap-3">
         <Link href="/dashboard" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none shrink-0">←</Link>
@@ -225,7 +225,7 @@ export default async function ClubPage(props: {
               <p className="text-white/70 text-sm mb-6">
                 Pick some dates, let everyone vote on a restaurant, then lock in the reservation.
               </p>
-              <span className="inline-block bg-citrus text-slate font-bold text-sm px-6 py-3 rounded-xl group-hover:bg-citrus/90 transition-colors">
+              <span className="inline-block bg-white text-slate font-bold text-sm px-6 py-3 rounded-xl group-hover:bg-white/90 transition-colors">
                 Let's go →
               </span>
             </Link>
@@ -290,7 +290,7 @@ export default async function ClubPage(props: {
                   <p className="font-sans text-lg font-bold text-white">Plan a dinner</p>
                   <p className="text-sm text-white/70 mt-0.5">Propose dates, vote on restaurants, lock it in.</p>
                 </div>
-                <span className="shrink-0 bg-citrus text-slate font-bold text-sm px-5 py-3 rounded-xl group-hover:bg-citrus/90 transition-colors">
+                <span className="shrink-0 bg-white text-slate font-bold text-sm px-5 py-3 rounded-xl group-hover:bg-white/90 transition-colors">
                   Start →
                 </span>
               </div>
@@ -393,7 +393,7 @@ export default async function ClubPage(props: {
                         href={`https://beliapp.co/app/${m.users.beli_username}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-citrus-dark font-semibold hover:underline"
+                        className="text-xs text-slate font-semibold hover:underline"
                       >
                         Beli
                       </a>

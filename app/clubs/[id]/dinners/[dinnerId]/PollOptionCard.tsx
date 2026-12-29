@@ -135,8 +135,8 @@ export default function PollOptionCard({
       className={cn(
         "bg-white border rounded-2xl p-5 transition-all",
         pollState === "winner_selected" && option.place_id === r.place_id &&
-          "border-green-500 bg-green-50",
-        isMyVote && pollState !== "winner_selected" && "border-citrus-dark/60",
+          "border-yes bg-yes/5",
+        isMyVote && pollState !== "winner_selected" && "border-slate",
         !isMyVote && pollState !== "winner_selected" && "border-black/8"
       )}
     >
@@ -145,7 +145,7 @@ export default function PollOptionCard({
         <div
           className={cn(
             "shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm",
-            isMyVote ? "bg-citrus-dark text-white" : "bg-black/5 text-ink"
+            isMyVote ? "bg-slate text-white" : "bg-black/5 text-ink"
           )}
         >
           {option.vote_count}
@@ -156,12 +156,12 @@ export default function PollOptionCard({
           <div className="flex items-center gap-2 flex-wrap">
             <p className="font-semibold text-ink">{r.name}</p>
             {option.is_tied && pollState !== "winner_selected" && (
-              <span className="text-xs bg-citrus/20 text-citrus-dark font-semibold px-2 py-0.5 rounded-full">
+              <span className="text-xs bg-slate/5 text-ink font-semibold px-2 py-0.5 rounded-full">
                 Tied
               </span>
             )}
             {pollState === "winner_selected" && (
-              <span className="text-xs bg-green-100 text-green-600 font-semibold px-2 py-0.5 rounded-full">
+              <span className="text-xs bg-yes/10 text-yes font-semibold px-2 py-0.5 rounded-full">
                 Winner
               </span>
             )}
@@ -190,7 +190,7 @@ export default function PollOptionCard({
                   href={r.beli_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-citrus-dark hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate hover:underline"
                 >
                   View on Beli →
                 </a>
@@ -204,7 +204,7 @@ export default function PollOptionCard({
             ) : (
               <button
                 onClick={() => setShowBeliInput((v) => !v)}
-                className="text-xs text-ink-muted hover:text-citrus-dark transition-colors"
+                className="text-xs text-ink-muted hover:text-slate-light transition-colors"
               >
                 + Add Beli link
               </button>
@@ -245,7 +245,7 @@ export default function PollOptionCard({
                   <div
                     className={cn(
                       "h-full rounded-full transition-all",
-                      isMyVote ? "bg-citrus-dark" : "bg-black/20"
+                      isMyVote ? "bg-slate" : "bg-black/20"
                     )}
                     style={{ width: `${option.vote_pct}%` }}
                   />
@@ -254,7 +254,7 @@ export default function PollOptionCard({
               </div>
             )}
 
-          {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+          {error && <p className="text-red-700 text-xs mt-2">{error}</p>}
         </div>
 
         {/* Action column */}
@@ -266,8 +266,8 @@ export default function PollOptionCard({
               className={cn(
                 "text-sm font-semibold px-4 py-2 rounded-xl transition-all disabled:opacity-40",
                 isMyVote
-                  ? "bg-citrus/10 text-citrus-dark border border-citrus-dark/30 hover:bg-citrus/20"
-                  : "bg-citrus-dark text-white hover:bg-citrus"
+                  ? "bg-slate/5 text-ink border border-slate hover:bg-slate/10"
+                  : "bg-slate text-white hover:bg-slate-light"
               )}
             >
               {loading ? "…" : isMyVote ? "Voted ✓" : "Vote"}
@@ -278,7 +278,7 @@ export default function PollOptionCard({
             <button
               onClick={async () => { setLoading(true); await onLockRestaurant(option.place_id); setLoading(false); }}
               disabled={loading}
-              className="text-xs font-semibold text-green-600 border border-green-300 px-3 py-1.5 rounded-xl hover:bg-green-50 transition-colors disabled:opacity-40"
+              className="text-xs font-semibold text-yes border border-yes/40 px-3 py-1.5 rounded-xl hover:bg-yes/5 transition-colors disabled:opacity-40"
             >
               {loading ? "…" : "Pick this →"}
             </button>
@@ -288,7 +288,7 @@ export default function PollOptionCard({
             <button
               onClick={handlePickWinner}
               disabled={loading}
-              className="text-xs font-semibold text-green-600 border border-green-300 px-3 py-1.5 rounded-xl hover:bg-green-50 transition-colors disabled:opacity-40"
+              className="text-xs font-semibold text-yes border border-yes/40 px-3 py-1.5 rounded-xl hover:bg-yes/5 transition-colors disabled:opacity-40"
             >
               {loading ? "…" : "Pick winner"}
             </button>
@@ -298,7 +298,7 @@ export default function PollOptionCard({
             <button
               onClick={handleRemove}
               disabled={loading}
-              className="text-xs text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+              className="text-xs text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
             >
               {loading ? "…" : "Remove"}
             </button>

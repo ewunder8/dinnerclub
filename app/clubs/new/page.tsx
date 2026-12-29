@@ -63,7 +63,7 @@ export default function CreateClubPage() {
   };
 
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       {/* Nav */}
       <nav className="bg-slate px-8 py-5 flex items-center gap-4">
         <button
@@ -95,7 +95,7 @@ export default function CreateClubPage() {
                   onClick={() => setEmoji(e)}
                   className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all ${
                     emoji === e
-                      ? "bg-citrus/15 ring-2 ring-citrus-dark scale-110"
+                      ? "bg-slate/5 ring-2 ring-slate scale-110"
                       : "bg-white border border-black/8 hover:border-slate/30"
                   }`}
                 >
@@ -111,7 +111,7 @@ export default function CreateClubPage() {
               htmlFor="name"
               className="block text-sm font-semibold text-ink mb-2"
             >
-              Club name <span className="text-citrus-dark">*</span>
+              Club name <span className="text-gold-ink">*</span>
             </label>
             <div className="flex items-center gap-3 bg-white border border-black/10 rounded-xl px-4 py-3 focus-within:border-slate transition-colors">
               <span className="text-2xl">{emoji}</span>
@@ -165,7 +165,7 @@ export default function CreateClubPage() {
           )}
 
           {error && (
-            <p className="text-red-500 text-sm">{error}</p>
+            <p className="text-red-700 text-sm">{error}</p>
           )}
 
           <button

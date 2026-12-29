@@ -68,7 +68,7 @@ export default function InviteButton({
       {canShare && (
         <button
           onClick={handleShare}
-          className="w-full bg-citrus text-slate text-sm font-bold py-3 rounded-xl hover:bg-citrus/90 transition-colors"
+          className="w-full bg-slate text-white text-sm font-bold py-3 rounded-xl hover:bg-slate-light transition-colors"
         >
           Share invite
         </button>

@@ -61,7 +61,7 @@ export default function CoHostManager({ dinnerId, cohosts, eligibleMembers }: Pr
                   <button
                     onClick={() => handleRemove(c.userId)}
                     disabled={loading === c.userId}
-                    className="text-xs text-ink-muted hover:text-red-500 transition-colors disabled:opacity-40"
+                    className="text-xs text-ink-muted hover:text-red-700 transition-colors disabled:opacity-40"
                   >
                     {loading === c.userId ? "…" : "Remove"}
                   </button>
@@ -82,7 +82,7 @@ export default function CoHostManager({ dinnerId, cohosts, eligibleMembers }: Pr
                   className="flex items-center justify-between py-2.5 px-4 rounded-xl border border-black/8 hover:border-slate/30 hover:bg-black/5 transition-colors text-sm text-ink disabled:opacity-40"
                 >
                   <span>{m.name}</span>
-                  <span className="text-xs text-citrus-dark font-semibold">
+                  <span className="text-xs text-slate font-semibold">
                     {loading === m.userId ? "…" : "+ Add"}
                   </span>
                 </button>

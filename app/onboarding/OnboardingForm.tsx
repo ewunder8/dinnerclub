@@ -54,7 +54,7 @@ export default function OnboardingForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
         <label className="block text-sm font-semibold text-ink mb-1">
-          Your name <span className="text-citrus-dark">*</span>
+          Your name <span className="text-gold-ink">*</span>
         </label>
         <input
           type="text"
@@ -68,7 +68,7 @@ export default function OnboardingForm({
 
       <div>
         <label className="block text-sm font-semibold text-ink mb-1">
-          City <span className="text-citrus-dark">*</span>
+          City <span className="text-gold-ink">*</span>
         </label>
         <input
           type="text"
@@ -100,7 +100,7 @@ export default function OnboardingForm({
                 onClick={() => setEmojiAvatar(emojiAvatar === e ? null : e)}
                 className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center transition-all ${
                   emojiAvatar === e
-                    ? "bg-citrus/15 ring-2 ring-citrus-dark scale-110"
+                    ? "bg-slate/5 ring-2 ring-slate scale-110"
                     : "bg-white border border-black/8 hover:border-slate/30"
                 }`}
               >
@@ -117,7 +117,7 @@ export default function OnboardingForm({
             <button
               type="button"
               onClick={() => setEmojiAvatar(FOOD_EMOJIS[0])}
-              className="text-xs text-citrus-dark font-semibold hover:underline"
+              className="text-xs text-slate font-semibold hover:underline"
             >
               Use an emoji instead
             </button>
@@ -125,7 +125,7 @@ export default function OnboardingForm({
         </div>
       )}
 
-      {error && <p className="text-red-500 text-sm">{error}</p>}
+      {error && <p className="text-red-700 text-sm">{error}</p>}
 
       <button
         type="submit"

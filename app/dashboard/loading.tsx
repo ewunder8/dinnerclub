@@ -1,6 +1,6 @@
 export default function DashboardLoading() {
   return (
-    <main className="min-h-screen bg-snow">
+    <main className="min-h-screen bg-surface">
       <nav className="bg-slate px-6 py-4 flex items-center justify-between">
         <div className="w-24 h-5 bg-white/20 rounded-lg animate-pulse" />
         <div className="w-8 h-8 bg-white/20 rounded-full animate-pulse" />
