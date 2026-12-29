@@ -18,7 +18,8 @@ export const CLUB_IDEAS: Pick<ClubDetails, "name" | "emoji" | "color">[] = [
 
 const tidy = (value: unknown) => (typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "");
 
-export function cleanClubDetails(input: { [K in keyof ClubDetails]?: unknown }):
+/** `emojiNow` is what the club has already, which may be one we don't offer anymore */
+export function cleanClubDetails(input: { [K in keyof ClubDetails]?: unknown }, emojiNow: string | null = null):
   | { club: ClubDetails; error?: undefined }
   | { error: string; club?: undefined } {
   const name = tidy(input.name);
@@ -27,9 +28,15 @@ export function cleanClubDetails(input: { [K in keyof ClubDetails]?: unknown }):
   return {
     club: {
       name,
-      emoji: FOOD_EMOJIS.find((emoji) => emoji === input.emoji) ?? DEFAULT_CLUB_EMOJI,
+      emoji: FOOD_EMOJIS.find((emoji) => emoji === input.emoji) ?? emojiNow ?? DEFAULT_CLUB_EMOJI,
       city: tidy(input.city).slice(0, MAX_CITY) || null,
       color: typeof input.color === "string" && Object.hasOwn(CLUB_COLORS, input.color) ? (input.color as ClubColor) : DEFAULT_CLUB_COLOR,
     },
   };
+}
+
+/** Did they type this club's name? Asked before deleting it */
+export function isClubName(typed: unknown, name: string): boolean {
+  const said = tidy(typed).toLowerCase();
+  return said !== "" && said === tidy(name).toLowerCase();
 }

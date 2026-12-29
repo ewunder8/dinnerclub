@@ -243,15 +243,26 @@ export function sendSeatWanted(to: Recipient, { club, requesterName, restaurantN
   }));
 }
 
-export function sendSeatAnswer(to: Recipient, { club, given, posterName, restaurantName, when, url }: {
-  club: EmailClub; given: boolean; posterName: string; restaurantName: string; when: When; url: string;
+export type SeatAnswer = "given" | "taken" | "no" | "off";
+
+const SEAT_ANSWERS: Record<SeatAnswer, { subject: (place: string) => string; heading: string; say: (poster: string) => string }> = {
+  given: { subject: (place) => `The seat at ${place} is yours`, heading: "You got the seat.", say: (poster) => `${poster} is expecting you.` },
+  taken: { subject: (place) => `The seat at ${place} is taken`, heading: "Someone else got this one.", say: (poster) => `${poster} gave it to someone else. You'll hear about the next one.` },
+  no: { subject: (place) => `About the seat at ${place}`, heading: "Not this time.", say: (poster) => `${poster} said no this time. You'll hear about the next one.` },
+  off: { subject: (place) => `The seat at ${place} is off`, heading: "This one's off.", say: (poster) => `${poster} took the offer down. You'll hear about the next one.` },
+};
+
+export function sendSeatAnswer(to: Recipient, { club, answer, posterName, restaurantName, when, url }: {
+  club: EmailClub; answer: SeatAnswer; posterName: string; restaurantName: string; when: When; url: string;
 }) {
+  const { subject, heading, say } = SEAT_ANSWERS[answer];
+  const given = answer === "given";
   return send(to.email, layOut({
-    subject: `The seat at ${restaurantName} is ${given ? "yours" : "taken"}`,
-    heading: given ? "You got the seat." : "Someone else got this one.",
-    say: given ? `${posterName} is expecting you.` : `${posterName} gave it to someone else. You'll hear about the next one.`,
+    subject: subject(restaurantName),
+    heading,
+    say: say(posterName),
     card: { club, off: !given, when: when.long, where: restaurantName },
-    button: { label: given ? "See the details" : "Plan a dinner", url },
+    button: { label: given ? "Add to my calendar" : "Plan a dinner", url },
     why: "You're getting this because you asked for a seat.",
     stopUrl: to.stopUrl,
   }));

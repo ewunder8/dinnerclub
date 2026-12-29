@@ -1,45 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
+import TopBar from "@/components/TopBar";
+import { mainButton, textLink } from "@/components/styles";
 
-export default function ClubError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
+export default function ClubError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => { console.error(error); }, [error]);
   return (
-    <main className="min-h-screen bg-surface">
-      <nav className="bg-slate px-6 py-4 flex items-center">
-        <div className="flex-1">
-          <a href="/dashboard" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none">←</a>
-        </div>
-        <h1 className="font-sans text-base font-bold text-white">Club</h1>
-        <div className="flex-1" />
-      </nav>
-      <div className="max-w-2xl mx-auto px-6 py-20 text-center">
-        <p className="text-5xl mb-4">😬</p>
-        <h2 className="font-sans text-2xl font-bold text-ink mb-2">Couldn't load this club</h2>
-        <p className="text-ink-muted text-sm mb-8">Something went wrong. Try again or head back to your dashboard.</p>
-        <div className="flex gap-3 justify-center">
-          <button
-            onClick={reset}
-            className="bg-slate text-white font-bold py-3 px-6 rounded-xl hover:bg-slate-light transition-colors"
-          >
-            Try again
-          </button>
-          <a
-            href="/dashboard"
-            className="border border-black/10 text-ink font-semibold py-3 px-6 rounded-xl hover:border-black/25 transition-colors"
-          >
-            Dashboard
-          </a>
-        </div>
+    <main className="min-h-dvh bg-surface flex flex-col">
+      <TopBar title="Your club" back="/dashboard" />
+      <div className="w-full max-w-md mx-auto px-5 py-16 flex flex-col gap-3 items-center text-center">
+        <h2 className="font-sans text-2xl font-extrabold">This didn&apos;t load</h2>
+        <p className="text-ink-muted mb-3">Nothing is lost. Check your connection, then try again.</p>
+        <button type="button" onClick={reset} className={mainButton}>Try again</button>
+        <Link href="/dashboard" className={textLink}>Go to the dashboard</Link>
       </div>
     </main>
   );

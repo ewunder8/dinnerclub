@@ -96,19 +96,14 @@ export type Dashboard = {
   clubs: DashboardClubCard[];
 };
 
+const isUnfinished = (d: DashboardDinner) => d.status !== "cancelled" && d.status !== "completed";
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 
-export function buildDashboard({ now, clubs, dinners, seats, invites }: {
-  now: Date;
-  clubs: DashboardClub[];
-  dinners: DashboardDinner[];
-  seats: DashboardSeat[];
-  invites: DashboardInvite[];
-}): Dashboard {
-  const clubOf = (id: string | null) => clubs.find((c) => c.id === id);
-  const active = dinners.filter((d) => d.status !== "cancelled" && d.status !== "completed");
+type Row = { title: string; sub: string; action: string };
 
-  // ── Dates ──
+/** The words for a dinner. The dashboard and the club's page both use them, so the two never disagree */
+function dinnerWords(now: Date, clubs: Pick<DashboardClub, "id" | "name" | "emoji" | "color">[]) {
+  const clubOf = (id: string | null) => clubs.find((c) => c.id === id);
   const isBooked = (d: DashboardDinner) => d.status === "confirmed" && !!d.reservationAt;
   const nightOf = (d: DashboardDinner) => dinnerTime(d) ?? d.targetDate;
   const daysUntil = (d: DashboardDinner) => daysUntilDinner(d, now);
@@ -131,76 +126,15 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
   const answerOf = (d: DashboardDinner) => (d.myAnswer === "going" || d.myAnswer === "not_going" ? d.myAnswer : null);
   const hostLine = (d: DashboardDinner) => (d.isHost ? "You're hosting" : d.hostName ? `Hosted by ${d.hostName}` : "");
 
-  // ── The big card ──
-  const inDays = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
-  const nextDinners = [
-    ...active
-      .filter((d) => answerOf(d) !== "not_going" && (daysUntil(d) ?? -1) >= 0)
-      .map((d) => ({ id: d.id, at: nightOf(d)!, days: daysUntil(d)!, dinner: d, seat: null })),
-    ...seats
-      .map((s) => ({ id: s.id, at: s.at, days: calendarDaysUntil(s.at, resolveTimeZone(s.timezone), now), dinner: null, seat: s }))
-      .filter((s) => s.days >= 0),
-  ].sort((a, b) => a.days - b.days || a.at.localeCompare(b.at));
 
-  const lastDinnerTime = (c: DashboardClub) => (c.lastDinner ? new Date(c.lastDinner).getTime() : 0);
-
-  const pickCard = (): { card: DashboardCard | null; id: string | null } => {
-    const next = nextDinners[0];
-    if (next?.seat) {
-      const s = next.seat;
-      const club = clubOf(s.clubId);
-      return {
-        id: s.id,
-        card: {
-          kind: "next", name: club?.name ?? "A club dinner", emoji: club?.emoji ?? null, color: club?.color ?? "gold",
-          opener: `Your next dinner is ${inDays(next.days)}`, sub: "You have a seat",
-          when: formatInZone(s.at, s.timezone, longNight), where: `${s.restaurantName}, ${timeOf(s.at, s.timezone)}`,
-          href: `/clubs/${s.clubId}`, dinnerId: null, asks: false, myAnswer: null, going: [],
-        },
-      };
-    }
-    if (next?.dinner) {
-      const d = next.dinner;
-      const moment = dinnerTime(d);
-      return {
-        id: d.id,
-        card: {
-          kind: "next", ...look(d), opener: `Your next dinner is ${inDays(next.days)}`, sub: hostLine(d),
-          when: formatNight(d, longNight),
-          where: d.placeName
-            ? moment ? `${d.placeName}, ${timeOf(moment, d.timezone)}` : `${d.placeName}. No table booked yet.`
-            : d.clubId ? "Place: still voting" : `${timeOf(moment!, d.timezone)}. No place picked yet.`,
-          href: hrefOf(d), dinnerId: d.id,
-          asks: !!d.placeName && answerOf(d) === null, myAnswer: answerOf(d), going: d.going,
-        },
-      };
-    }
-
-    const picking = active.filter((d) => isPicking(d) && nightsLeft(d).length > 0)
-      .sort((a, b) => nightsLeft(a)[0].localeCompare(nightsLeft(b)[0]))[0];
-    if (picking) {
-      return {
-        id: picking.id,
-        card: {
-          kind: "picking", ...look(picking), opener: "Your next dinner", sub: hostLine(picking),
-          when: listWith("or", nightsLeft(picking).sort().map((night) => nightWords(night, "short"))), where: null, href: hrefOf(picking),
-        },
-      };
-    }
-
-    if (clubs.length === 0) return { id: null, card: { kind: "welcome" } };
-    const waiting = clubs.filter((c) => !active.some((d) => d.clubId === c.id && isShown(d)))
-      .sort((a, b) => lastDinnerTime(a) - lastDinnerTime(b))[0];
-    if (!waiting) return { id: null, card: null };
-    return {
-      id: null,
-      card: {
-        kind: "plan", name: waiting.name, emoji: waiting.emoji, color: waiting.color, clubId: waiting.id,
-        opener: "Nothing planned yet",
-        sub: waiting.lastDinner ? `Last dinner ${timeAgo(waiting.lastDinner, now)}` : "No dinners yet",
-      },
-    };
+  /** Where it is, once there's a night */
+  const whereLine = (d: DashboardDinner): string => {
+    const moment = dinnerTime(d);
+    if (d.placeName) return moment ? `${d.placeName}, ${timeOf(moment, d.timezone)}` : `${d.placeName}. No table booked yet.`;
+    return d.clubId ? "Place: still voting" : `${timeOf(moment!, d.timezone)}. No place picked yet.`;
   };
+
+  const whenOf = (d: DashboardDinner) => nightOf(d) ?? nightsLeft(d)[0] ?? "9999";
 
   /** Still worth a line: not gone by, or gone by only just without ever getting a table */
   function isShown(d: DashboardDinner): boolean {
@@ -210,11 +144,8 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
     return !lastNight || daysUntilTargetDay(dateOnlyToTimestamp(lastNight), d.timezone, now) >= -NEVER_BOOKED_DAYS;
   }
 
-  const { card, id: onCard } = pickCard();
-
-  // ── Waiting on you ──
-  type Row = { title: string; sub: string; action: string };
-  const taskFor = (d: DashboardDinner): Row | null => {
+  /** What this dinner needs from you, if anything */
+  const taskFor = (d: DashboardDinner, onCard: string | null): Row | null => {
     const { name } = look(d);
     const days = daysUntil(d);
 
@@ -255,24 +186,7 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
     return null;
   };
 
-  /** Upcoming dinners first, then ones to finish up, then ratings */
-  const urgency = (d: DashboardDinner) => (d.status === "completed" ? 2 : (daysUntil(d) ?? 0) < 0 ? 1 : 0);
-  const whenOf = (d: DashboardDinner) => nightOf(d) ?? nightsLeft(d)[0] ?? "9999";
-  const bySoonest = (a: DashboardDinner, b: DashboardDinner) => urgency(a) - urgency(b) || whenOf(a).localeCompare(whenOf(b));
-
-  const dinnerTasks = [...dinners].sort(bySoonest).flatMap((d) => {
-    const row = taskFor(d);
-    return row ? [{ key: d.id, ...look(d), ...row, href: hrefOf(d), inviteId: null }] : [];
-  });
-  const tasks: DashboardTask[] = [
-    ...invites.map((i) => ({
-      key: i.id, name: i.clubName, emoji: i.clubEmoji, color: i.clubColor ?? "gold",
-      title: `Join ${i.clubName}`, sub: `${i.invitedBy} invited you`, action: "Join", href: null, inviteId: i.id,
-    })),
-    ...dinnerTasks,
-  ];
-
-  // ── Also coming up ──
+  /** Where it stands, in a line */
   const standing = (d: DashboardDinner): string => {
     if (isPicking(d)) {
       return `Picking a night. ${d.stillToAnswer === 0 ? "Everyone has answered" : `${people(d.stillToAnswer)} still to answer`}.`;
@@ -287,6 +201,110 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
     return `${night}${d.peopleBooking > 0 ? `${people(d.peopleBooking)} trying to book.` : "No table booked yet."}`;
   };
 
+  return { answerOf, clubOf, daysUntil, formatNight, hostLine, hrefOf, isPicking, isShown, longNight, look, nightOf, nightsLeft, shortNight, standing, taskFor, timeOf, whenOf, whereLine };
+}
+
+export function buildDashboard({ now, clubs, dinners, seats, invites }: {
+  now: Date;
+  clubs: DashboardClub[];
+  dinners: DashboardDinner[];
+  seats: DashboardSeat[];
+  invites: DashboardInvite[];
+}): Dashboard {
+  const {
+    answerOf, clubOf, daysUntil, formatNight, hostLine, hrefOf, isPicking, isShown, longNight, look, nightOf, nightsLeft,
+    shortNight, standing, taskFor, timeOf, whenOf, whereLine,
+  } = dinnerWords(now, clubs);
+  const active = dinners.filter(isUnfinished);
+
+  // ── The big card ──
+  const inDays = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
+  const nextDinners = [
+    ...active
+      .filter((d) => answerOf(d) !== "not_going" && (daysUntil(d) ?? -1) >= 0)
+      .map((d) => ({ id: d.id, at: nightOf(d)!, days: daysUntil(d)!, dinner: d, seat: null })),
+    ...seats
+      .map((s) => ({ id: s.id, at: s.at, days: calendarDaysUntil(s.at, resolveTimeZone(s.timezone), now), dinner: null, seat: s }))
+      .filter((s) => s.days >= 0),
+  ].sort((a, b) => a.days - b.days || a.at.localeCompare(b.at));
+
+  const lastDinnerTime = (c: DashboardClub) => (c.lastDinner ? new Date(c.lastDinner).getTime() : 0);
+
+  const pickCard = (): { card: DashboardCard | null; id: string | null } => {
+    const next = nextDinners[0];
+    if (next?.seat) {
+      const s = next.seat;
+      const club = clubOf(s.clubId);
+      return {
+        id: s.id,
+        card: {
+          kind: "next", name: club?.name ?? "A club dinner", emoji: club?.emoji ?? null, color: club?.color ?? "gold",
+          opener: `Your next dinner is ${inDays(next.days)}`, sub: "You have a seat",
+          when: formatInZone(s.at, s.timezone, longNight), where: `${s.restaurantName}, ${timeOf(s.at, s.timezone)}`,
+          href: `/clubs/${s.clubId}`, dinnerId: null, asks: false, myAnswer: null, going: [],
+        },
+      };
+    }
+    if (next?.dinner) {
+      const d = next.dinner;
+      return {
+        id: d.id,
+        card: {
+          kind: "next", ...look(d), opener: `Your next dinner is ${inDays(next.days)}`, sub: hostLine(d),
+          when: formatNight(d, longNight),
+          where: whereLine(d),
+          href: hrefOf(d), dinnerId: d.id,
+          asks: !!d.placeName && answerOf(d) === null, myAnswer: answerOf(d), going: d.going,
+        },
+      };
+    }
+
+    const picking = active.filter((d) => isPicking(d) && nightsLeft(d).length > 0)
+      .sort((a, b) => nightsLeft(a)[0].localeCompare(nightsLeft(b)[0]))[0];
+    if (picking) {
+      return {
+        id: picking.id,
+        card: {
+          kind: "picking", ...look(picking), opener: "Your next dinner", sub: hostLine(picking),
+          when: listWith("or", nightsLeft(picking).sort().map((night) => nightWords(night, "short"))), where: null, href: hrefOf(picking),
+        },
+      };
+    }
+
+    if (clubs.length === 0) return { id: null, card: { kind: "welcome" } };
+    const waiting = clubs.filter((c) => !active.some((d) => d.clubId === c.id && isShown(d)))
+      .sort((a, b) => lastDinnerTime(a) - lastDinnerTime(b))[0];
+    if (!waiting) return { id: null, card: null };
+    return {
+      id: null,
+      card: {
+        kind: "plan", name: waiting.name, emoji: waiting.emoji, color: waiting.color, clubId: waiting.id,
+        opener: "Nothing planned yet",
+        sub: waiting.lastDinner ? `Last dinner ${timeAgo(waiting.lastDinner, now)}` : "No dinners yet",
+      },
+    };
+  };
+
+  const { card, id: onCard } = pickCard();
+
+  // ── Waiting on you ──
+  /** Upcoming dinners first, then ones to finish up, then ratings */
+  const urgency = (d: DashboardDinner) => (d.status === "completed" ? 2 : (daysUntil(d) ?? 0) < 0 ? 1 : 0);
+  const bySoonest = (a: DashboardDinner, b: DashboardDinner) => urgency(a) - urgency(b) || whenOf(a).localeCompare(whenOf(b));
+
+  const dinnerTasks = [...dinners].sort(bySoonest).flatMap((d) => {
+    const row = taskFor(d, onCard);
+    return row ? [{ key: d.id, ...look(d), ...row, href: hrefOf(d), inviteId: null }] : [];
+  });
+  const tasks: DashboardTask[] = [
+    ...invites.map((i) => ({
+      key: i.id, name: i.clubName, emoji: i.clubEmoji, color: i.clubColor ?? "gold",
+      title: `Join ${i.clubName}`, sub: `${i.invitedBy} invited you`, action: "Join", href: null, inviteId: i.id,
+    })),
+    ...dinnerTasks,
+  ];
+
+  // ── Also coming up ──
   const inTasks = new Set(tasks.map((t) => t.key));
   const upcoming: DashboardUpcoming[] = [
     ...active.filter((d) => d.id !== onCard && !inTasks.has(d.id) && isShown(d)).map((d) => {
@@ -315,6 +333,44 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
   });
 
   return { card, tasks, upcoming, clubs: clubCards };
+}
+
+export type ClubCardDinner = {
+  id: string; when: string; where: string; href: string;
+  myAnswer: "going" | "not_going" | null; going: string[];
+  /** There's a place, and you haven't said if you're coming */
+  asks: boolean;
+};
+export type ClubWork = { id: string; title: string; line: string; action: string | null; href: string };
+
+/** One club's unfinished dinners, for its own page: the next one for its card, and the rest in the works. */
+export function clubDinners({ now, club, dinners }: {
+  now: Date; club: Pick<DashboardClub, "id" | "name" | "emoji" | "color">; dinners: DashboardDinner[];
+}): { card: ClubCardDinner | null; works: ClubWork[] } {
+  const words = dinnerWords(now, [club]);
+  const active = dinners.filter((d) => d.clubId === club.id && isUnfinished(d))
+    .sort((a, b) => words.whenOf(a).localeCompare(words.whenOf(b)));
+  const next = active.find((d) => (words.daysUntil(d) ?? -1) >= 0);
+
+  const work = (d: DashboardDinner): Pick<ClubWork, "line" | "action"> => {
+    if ((words.daysUntil(d) ?? 0) < 0) {
+      return { line: `${words.formatNight(d, words.longNight)} has passed.`, action: d.isHost && d.placeName ? "Finish up" : null };
+    }
+    if (words.isPicking(d) && d.nights.length > 0 && words.nightsLeft(d).length === 0) {
+      return { line: "The nights you were picking from have passed.", action: null };
+    }
+    return { line: words.standing(d), action: words.taskFor(d, null)?.action ?? null };
+  };
+
+  return {
+    card: next
+      ? {
+        id: next.id, when: words.formatNight(next, words.longNight), where: words.whereLine(next), href: words.hrefOf(next),
+        myAnswer: words.answerOf(next), going: next.going, asks: !!next.placeName && words.answerOf(next) === null,
+      }
+      : null,
+    works: active.filter((d) => d !== next).map((d) => ({ id: d.id, title: d.title || "Dinner", ...work(d), href: words.hrefOf(d) })),
+  };
 }
 
 /** "yesterday", "9 days ago", "6 weeks ago", "5 months ago" */

@@ -1,4 +1,4 @@
-import { momentWhen, sendSeatAnswer, sendSeatsOffered, sendSeatWanted } from "@/lib/email";
+import { momentWhen, sendSeatAnswer, sendSeatsOffered, sendSeatWanted, type SeatAnswer } from "@/lib/email";
 import { clubRecipients, emailEach, oneRecipient } from "@/lib/email-recipients";
 import { firstName } from "@/lib/member-name";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,14 +48,12 @@ export async function emailSeatWanted(seatId: string, requesterId: string) {
   await emailEach(poster, (to) => sendSeatWanted(to, { ...shared, requesterName, url: `${clubUrl}#spare-seats` }));
 }
 
-export async function emailSeatAnswer(requestId: string) {
+/** Tells people what came of asking for a seat */
+export async function emailSeatAnswer(seatId: string, userIds: string[], answer: SeatAnswer) {
+  if (userIds.length === 0) return;
   const admin = createAdminClient();
-  const { data: request } = await admin
-    .from("open_seat_requests").select("open_seat_id, user_id, status").eq("id", requestId).single().throwOnError();
-  const given = request.status === "confirmed";
-  const [{ posterName, shared, clubUrl }, requester] = await Promise.all([
-    loadSeat(admin, request.open_seat_id), oneRecipient(admin, request.user_id, "open_seat_update"),
-  ]);
-  await emailEach(requester, (to) =>
-    sendSeatAnswer(to, { ...shared, given, posterName, url: given ? `${clubUrl}#spare-seats` : `${clubUrl}/dinners/new` }));
+  const { posterName, shared, clubUrl } = await loadSeat(admin, seatId);
+  const url = answer === "given" ? `${clubUrl}?seat=${seatId}#spare-seats` : `${clubUrl}/dinners/new`;
+  const people = (await Promise.all(userIds.map((id) => oneRecipient(admin, id, "open_seat_update")))).flat();
+  await emailEach(people, (to) => sendSeatAnswer(to, { ...shared, answer, posterName, url }));
 }

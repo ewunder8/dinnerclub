@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDashboard, hasAnsweredNights } from "../lib/dashboard.ts";
+import { buildDashboard, clubDinners, hasAnsweredNights } from "../lib/dashboard.ts";
 
 const now = new Date("2026-12-29T18:00:00Z"); // Tuesday noon in Chicago
 const day = (d) => `${d}T12:00:00.000Z`;
@@ -255,4 +255,61 @@ test("nights are answered once every night has an answer, or none work", () => {
   assert.equal(hasAnsweredNights([yes("a")], ["a", "b"]), false);
   assert.equal(hasAnsweredNights([{ date_id: null, none_of_the_above: true }], ["a", "b"]), true);
   assert.equal(hasAnsweredNights([], ["a"]), false);
+});
+
+// ── The club's own page ──
+
+const inClub = (dinners) => clubDinners({ now, club: ramen, dinners });
+
+test("the club's card is its next dinner, whatever you answered", () => {
+  const { card, works } = inClub([dinner({ id: "later", targetDate: day("2027-01-20") }), booked({ id: "next", myAnswer: "not_going", going: ["Theo", "Sam"] })]);
+  assert.equal(card.id, "next");
+  assert.equal(card.when, "Friday, Jan 8");
+  assert.equal(card.where, "Little Harbor, 7:30 PM");
+  assert.deepEqual(card.going, ["Theo", "Sam"]);
+  assert.equal(card.href, "/clubs/ramen/dinners/next");
+  assert.deepEqual(works.map((w) => w.id), ["later"]);
+});
+
+test("without a night there's nothing on the club's card, and the dinner is in the works", () => {
+  const { card, works } = inClub([picking({ title: "February dinner" })]);
+  assert.equal(card, null);
+  assert.deepEqual(works, [{ id: "d1", title: "February dinner", line: "Picking a night. 2 people still to answer.", action: "Answer", href: "/clubs/ramen/dinners/d1" }]);
+});
+
+test("a dinner in the works says the same as the dashboard", () => {
+  const dinners = [booked({ id: "soon" }), voting({ id: "vote", targetDate: day("2027-01-20") }), dinner({ id: "book", isHost: true, targetDate: day("2027-01-22") })];
+  const { works } = inClub(dinners);
+  assert.deepEqual(works.map((w) => [w.line, w.action]), [
+    ["Wed, Jan 20. Voting on a place.", "Vote"],
+    ["Fri, Jan 22. No table booked yet.", "Book"],
+  ]);
+  const actions = build({ dinners }).tasks.map((t) => t.action);
+  assert.deepEqual(actions, ["Vote", "Book"]);
+});
+
+test("a night that has passed stays in the works until someone finishes it", () => {
+  const passed = (o) => inClub([booked({ reservationAt: "2026-11-21T01:30:00Z", targetDate: day("2026-11-20"), ...o })]).works[0];
+  assert.equal(passed({ isHost: true }).line, "Friday, Nov 20 has passed.");
+  assert.equal(passed({ isHost: true }).action, "Finish up");
+  assert.equal(passed({}).action, null);
+  assert.equal(passed({ isHost: true, placeName: null }).action, null);
+});
+
+test("nights that all went by without a pick say so", () => {
+  const { works } = inClub([picking({ nights: ["2026-12-11", "2026-12-12"] })]);
+  assert.equal(works[0].line, "The nights you were picking from have passed.");
+  assert.equal(works[0].action, null);
+});
+
+test("finished, cancelled and other clubs' dinners aren't in the works", () => {
+  const { card, works } = inClub([dinner({ status: "completed" }), dinner({ status: "cancelled" }), dinner({ clubId: "pizza" })]);
+  assert.equal(card, null);
+  assert.deepEqual(works, []);
+});
+
+test("the club's card says when you haven't answered", () => {
+  assert.equal(inClub([dinner({ myAnswer: null })]).card.asks, true);
+  assert.equal(inClub([voting()]).card.asks, false);
+  assert.equal(inClub([dinner()]).card.asks, false);
 });

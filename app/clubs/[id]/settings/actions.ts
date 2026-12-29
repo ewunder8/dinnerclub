@@ -1,59 +1,57 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { cleanClubDetails, isClubName, type ClubDetails } from "@/lib/club-details";
+import { NOT_SAVED, visitClub } from "@/lib/club-visit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { redirect } from "next/navigation";
 
-// Co-owners also have role "owner", so clubs.owner_id decides who the main owner is
-async function isMainOwner(admin: ReturnType<typeof createAdminClient>, clubId: string, userId: string): Promise<boolean> {
-  const { data: club } = await admin.from("clubs").select("owner_id").eq("id", clubId).single();
-  return club?.owner_id === userId;
+type Result = { error?: string };
+
+const MAIN_OWNER_ONLY = "Only the main owner can do that.";
+
+export async function saveClub({ clubId, anyoneCanInvite, spareSeats, ...details }: ClubDetails & {
+  clubId: string; anyoneCanInvite: boolean; spareSeats: boolean;
+}): Promise<Result> {
+  const visit = await visitClub(clubId);
+  if ("error" in visit) return visit;
+  if (!visit.isOwner) return { error: "Only owners can change the club." };
+  const { club, error: problem } = cleanClubDetails(details, visit.club.emoji);
+  if (problem !== undefined) return { error: problem };
+
+  const { data: saved, error } = await visit.supabase
+    .from("clubs").update({ ...club, members_can_invite: anyoneCanInvite === true, open_seats_enabled: spareSeats === true }).eq("id", clubId).select("id");
+  return error || saved.length === 0 ? { error: NOT_SAVED } : {};
 }
 
-export async function deleteClub(clubId: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
+/** Everything in the club goes with it. Checked against the typed name, since there's no way back */
+export async function deleteClub({ clubId, typed }: { clubId: string; typed: string }): Promise<Result> {
+  const visit = await visitClub(clubId);
+  if ("error" in visit) return visit;
+  if (!visit.isMainOwner) return { error: MAIN_OWNER_ONLY };
+  if (!isClubName(typed, visit.club.name)) return { error: "That isn't the club's name." };
 
-  const admin = createAdminClient();
-  if (!(await isMainOwner(admin, clubId, user.id))) throw new Error("Not authorized");
-
-  const { error } = await admin.from("clubs").delete().eq("id", clubId);
-  if (error) throw new Error("Failed to delete club");
-
-  redirect("/dashboard");
+  const { error } = await createAdminClient().from("clubs").delete().eq("id", clubId).eq("owner_id", visit.userId);
+  if (error) console.error("Couldn't delete a club:", error.message);
+  return error ? { error: "The club wasn't deleted. Try again." } : {};
 }
 
-export async function transferOwnership(clubId: string, newOwnerUserId: string) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
+/** You become a regular member */
+export async function handOver({ clubId, userId: target }: { clubId: string; userId: string }): Promise<Result> {
+  const visit = await visitClub(clubId);
+  if ("error" in visit) return visit;
+  if (!visit.isMainOwner) return { error: MAIN_OWNER_ONLY };
+  if (target === visit.userId) return { error: "This club is already yours." };
 
-  if (newOwnerUserId === user.id) throw new Error("You already own this club");
-
+  // One after the other, new owner first, so a failure partway never leaves the club without one
   const admin = createAdminClient();
-  if (!(await isMainOwner(admin, clubId, user.id))) throw new Error("Not authorized");
+  const { data: promoted, error } = await admin.from("club_members").update({ role: "owner" }).eq("club_id", clubId).eq("user_id", target).select("id");
+  if (error) return { error: NOT_SAVED };
+  if (promoted.length === 0) return { error: "They aren't in this club anymore." };
 
-  // Promote first, so a failure partway never leaves the club without an owner
-  const { data: promoted, error: promoteError } = await admin
-    .from("club_members")
-    .update({ role: "owner" })
-    .eq("club_id", clubId)
-    .eq("user_id", newOwnerUserId)
-    .select("id");
-  if (promoteError) throw new Error("Failed to promote new owner");
-  if (!promoted?.length) throw new Error("They need to be a member of the club first");
+  const { error: clubError } = await admin.from("clubs").update({ owner_id: target }).eq("id", clubId);
+  if (clubError) return { error: NOT_SAVED };
 
-  const { error: clubError } = await admin
-    .from("clubs")
-    .update({ owner_id: newOwnerUserId })
-    .eq("id", clubId);
-  if (clubError) throw new Error("Failed to transfer the club");
-
-  const { error: demoteError } = await admin
-    .from("club_members")
-    .update({ role: "member" })
-    .eq("club_id", clubId)
-    .eq("user_id", user.id);
-  if (demoteError) throw new Error("Failed to update your role");
+  const { error: roleError } = await admin.from("club_members").update({ role: "member" }).eq("club_id", clubId).eq("user_id", visit.userId);
+  // The club has its new owner. The old one is still a co-owner, which the new one can change
+  if (roleError) console.error("Couldn't make the old owner a regular member:", roleError.message);
+  return {};
 }

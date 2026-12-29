@@ -10,9 +10,9 @@ import { isInviteExpired } from "@/lib/utils";
 type Client = SupabaseClient<Database>;
 type AdminClient = ReturnType<typeof createAdminClient>;
 
-const DINNER_COLUMNS =
+export const DINNER_COLUMNS =
   "id, club_id, created_by, title, emoji, status, planning_stage, voting_open, poll_closes_at, target_date, reservation_datetime, timezone, winning_restaurant_place_id, ratings_open_until";
-const ACTIVE = ["polling", "seeking_reservation", "waitlisted", "confirmed"] as const;
+export const ACTIVE = ["polling", "seeking_reservation", "waitlisted", "confirmed"] as const;
 
 type DinnerRow = Pick<
   Database["public"]["Tables"]["dinners"]["Row"],
@@ -20,9 +20,9 @@ type DinnerRow = Pick<
   | "target_date" | "reservation_datetime" | "timezone" | "winning_restaurant_place_id" | "ratings_open_until"
 >;
 
-/** A page with half its dinners missing would say "You're all caught up", so any failed read stops the page. */
-function rows<T>({ data, error }: { data: T[] | null; error: { message: string } | null }): T[] {
-  if (error) throw new Error(`Couldn't load the dashboard: ${error.message}`);
+/** A page with half its dinners missing would look like nothing is planned, so any failed read stops the page. */
+export function rows<T>({ data, error }: { data: T[] | null; error: { message: string } | null }): T[] {
+  if (error) throw new Error(`Couldn't load your dinners: ${error.message}`);
   return data ?? [];
 }
 
@@ -77,8 +77,41 @@ export async function loadDashboardData({ supabase, admin, user, now }: {
     clubIds.length ? supabase.from("club_members").select("club_id, user_id").in("club_id", clubIds).then(rows) : [],
   ]);
 
-  const clubDinners = [...activeClubDinners, ...ratable] as DinnerRow[];
-  const oneOffs = [...hostedOneOffs, ...guestOneOffs] as DinnerRow[];
+  const dinners = await loadDinnerDetails({
+    supabase, admin, userId: user.id, members, now,
+    clubDinners: [...activeClubDinners, ...ratable], oneOffs: [...hostedOneOffs, ...guestOneOffs],
+  });
+
+  const lastDinner = (clubId: string) =>
+    finished.filter((d) => d.club_id === clubId).map((d) => d.reservation_datetime ?? d.target_date ?? d.created_at)
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] ?? null;
+
+  return {
+    clubs: clubRows.map((c) => ({ ...c, lastDinner: lastDinner(c.id) })),
+    dinners,
+    seats: seatRequests.flatMap((r) => {
+      // The hand-written types don't know how these two tables are linked
+      const s = r.open_seats as unknown as Pick<
+        Database["public"]["Tables"]["open_seats"]["Row"], "id" | "club_id" | "restaurant_name" | "reservation_datetime" | "timezone"
+      > | null;
+      return s ? [{ id: s.id, clubId: s.club_id, restaurantName: s.restaurant_name, at: s.reservation_datetime, timezone: s.timezone }] : [];
+    }),
+    invites: invites
+      .filter((i) => i.club_id && !isInviteExpired(i.expires_at) && !clubIds.includes(i.club_id))
+      .map((i) => ({
+        id: i.id, clubName: i.clubs?.name ?? "a dinner club", clubEmoji: i.clubs?.emoji ?? null, clubColor: i.clubs?.color ?? null,
+        invitedBy: hostFirstName(i.users?.name) ?? "Someone",
+      })),
+  };
+}
+
+/** What the rules need to know about each dinner: who's answered, voted, booking and coming. */
+export async function loadDinnerDetails({ supabase, admin, userId, members, clubDinners, oneOffs, now }: {
+  supabase: Client; admin: AdminClient; userId: string;
+  /** Everyone in the clubs these dinners belong to */
+  members: { club_id: string; user_id: string }[];
+  clubDinners: DinnerRow[]; oneOffs: DinnerRow[]; now: Date;
+}): Promise<DashboardDinner[]> {
   const all = [...clubDinners, ...oneOffs];
   const clubDinnerIds = clubDinners.map((d) => d.id);
   const oneOffIds = oneOffs.map((d) => d.id);
@@ -94,15 +127,15 @@ export async function loadDashboardData({ supabase, admin, user, now }: {
     clubDinnerIds.length
       ? supabase.from("reservation_attempts").select("dinner_id").in("dinner_id", clubDinnerIds).in("status", ["attempting", "waitlisted"]).then(rows)
       : [],
-    clubDinnerIds.length ? supabase.from("dinner_cohosts").select("dinner_id").eq("user_id", user.id).in("dinner_id", clubDinnerIds).then(rows) : [],
-    allIds.length ? supabase.from("dinner_ratings").select("dinner_id").eq("user_id", user.id).in("dinner_id", allIds).then(rows) : [],
+    clubDinnerIds.length ? supabase.from("dinner_cohosts").select("dinner_id").eq("user_id", userId).in("dinner_id", clubDinnerIds).then(rows) : [],
+    allIds.length ? supabase.from("dinner_ratings").select("dinner_id").eq("user_id", userId).in("dinner_id", allIds).then(rows) : [],
     placeIds.length ? supabase.from("restaurant_cache").select("place_id, name").in("place_id", placeIds).then(rows) : [],
   ]);
 
   const pollIds = polls.map((p) => p.id);
   const rsvps = [...clubRsvps, ...oneOffRsvps];
   const goingIds = rsvps.filter((r) => r.status === "going").map((r) => r.user_id);
-  const nameIds = [...new Set([...all.flatMap((d) => d.created_by ?? []), ...goingIds])].filter((id) => id !== user.id);
+  const nameIds = [...new Set([...all.flatMap((d) => d.created_by ?? []), ...goingIds])].filter((id) => id !== userId);
 
   const [pollDates, responses, names] = await Promise.all([
     pollIds.length ? supabase.from("availability_poll_dates").select("id, poll_id, proposed_date").in("poll_id", pollIds).order("proposed_date").then(rows) : [],
@@ -143,17 +176,17 @@ export async function loadDashboardData({ supabase, admin, user, now }: {
       targetDate: d.target_date, reservationAt: d.reservation_datetime, timezone: d.timezone,
       placeName: d.winning_restaurant_place_id ? placeNames.get(d.winning_restaurant_place_id) ?? "The place you picked" : null,
       hostName: firstNames.get(d.created_by ?? "") ?? null,
-      isHost: d.created_by === user.id || cohosting.has(d.id),
-      myAnswer: theirRsvps.find((r) => r.user_id === user.id)?.status ?? null,
-      going: theirRsvps.filter((r) => r.status === "going" && r.user_id !== user.id).map((r) => firstNames.get(r.user_id) ?? "Someone"),
+      isHost: d.created_by === userId || cohosting.has(d.id),
+      myAnswer: theirRsvps.find((r) => r.user_id === userId)?.status ?? null,
+      going: theirRsvps.filter((r) => r.status === "going" && r.user_id !== userId).map((r) => firstNames.get(r.user_id) ?? "Someone"),
       nights: dates.map((n) => n.proposed_date),
       nightsOpen: poll?.status === "open",
-      answeredNights: answered(user.id),
+      answeredNights: answered(userId),
       stillToAnswer: memberIds.filter((id) => !answered(id)).length,
       placeCount: (optionsOf.get(d.id) ?? []).length,
       // Dinners with a poll for their nights vote as soon as the night is set; older ones wait for the host to open it
       voteOpen: !closed && (poll ? d.planning_stage === "restaurant_voting" : d.voting_open),
-      voted: voters.has(user.id),
+      voted: voters.has(userId),
       stillToVote: memberIds.filter((id) => !voters.has(id)).length,
       peopleBooking: (attemptsOf.get(d.id) ?? []).length,
       ratingsOpenUntil: d.ratings_open_until,
@@ -161,25 +194,5 @@ export async function loadDashboardData({ supabase, admin, user, now }: {
     };
   };
 
-  const lastDinner = (clubId: string) =>
-    finished.filter((d) => d.club_id === clubId).map((d) => d.reservation_datetime ?? d.target_date ?? d.created_at)
-      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0] ?? null;
-
-  return {
-    clubs: clubRows.map((c) => ({ ...c, lastDinner: lastDinner(c.id) })),
-    dinners: all.map(toDinner),
-    seats: seatRequests.flatMap((r) => {
-      // The hand-written types don't know how these two tables are linked
-      const s = r.open_seats as unknown as Pick<
-        Database["public"]["Tables"]["open_seats"]["Row"], "id" | "club_id" | "restaurant_name" | "reservation_datetime" | "timezone"
-      > | null;
-      return s ? [{ id: s.id, clubId: s.club_id, restaurantName: s.restaurant_name, at: s.reservation_datetime, timezone: s.timezone }] : [];
-    }),
-    invites: invites
-      .filter((i) => i.club_id && !isInviteExpired(i.expires_at) && !clubIds.includes(i.club_id))
-      .map((i) => ({
-        id: i.id, clubName: i.clubs?.name ?? "a dinner club", clubEmoji: i.clubs?.emoji ?? null, clubColor: i.clubs?.color ?? null,
-        invitedBy: hostFirstName(i.users?.name) ?? "Someone",
-      })),
-  };
+  return all.map(toDinner);
 }

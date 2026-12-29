@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLUB_IDEAS, cleanClubDetails } from "../lib/club-details.ts";
+import { CLUB_IDEAS, cleanClubDetails, isClubName } from "../lib/club-details.ts";
 import { FOOD_EMOJIS } from "../lib/emojis.ts";
 import { CLUB_COLORS } from "../lib/club-colors.ts";
 
@@ -27,4 +27,16 @@ test("every borrowed name uses an emoji and color the app has", () => {
     assert.ok(FOOD_EMOJIS.includes(idea.emoji), idea.name);
     assert.ok(Object.hasOwn(CLUB_COLORS, idea.color), idea.name);
   }
+});
+
+test("an emoji the club already has survives, even if it isn't one we offer", () => {
+  assert.equal(cleanClubDetails({ ...good, emoji: "🦑" }, "🦑").club.emoji, "🦑");
+  assert.equal(cleanClubDetails({ ...good, emoji: "<b>" }, "🦑").club.emoji, "🦑");
+});
+
+test("deleting a club takes its name, give or take spaces and capitals", () => {
+  assert.equal(isClubName(" ramen  rats ", "Ramen Rats"), true);
+  assert.equal(isClubName("Ramen", "Ramen Rats"), false);
+  assert.equal(isClubName("", ""), false);
+  assert.equal(isClubName(undefined, "Ramen Rats"), false);
 });

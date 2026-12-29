@@ -45,8 +45,10 @@ const EMAILS = [
   ["Cancelled: Ramen Rats, Friday, Jan 8", "Plan another one", "Maya called it off", () => email.sendCancelled(to, { club, place, when: night, cancelledBy: "Maya", url })],
   ["2 spare seats at Copper Lantern, Fri, Jan 8", "Ask for a seat", "Window table", () => email.sendSeatsOffered(to, { club, posterName: "Maya", seats: 2, restaurantName: "Copper Lantern", when: booked, note: "Window table", url })],
   ["Jordan wants your seat at Slow Broth", "Answer Jordan", "Slow Broth", () => email.sendSeatWanted(to, { club, requesterName: "Jordan", restaurantName: "Slow Broth", when: booked, url })],
-  ["The seat at Copper Lantern is yours", "See the details", "Copper Lantern", () => email.sendSeatAnswer(to, { club, given: true, posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
-  ["The seat at Copper Lantern is taken", "Plan a dinner", "Copper Lantern", () => email.sendSeatAnswer(to, { club, given: false, posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
+  ["The seat at Copper Lantern is yours", "Add to my calendar", "Maya is expecting you", () => email.sendSeatAnswer(to, { club, answer: "given", posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
+  ["The seat at Copper Lantern is taken", "Plan a dinner", "Maya gave it to someone else", () => email.sendSeatAnswer(to, { club, answer: "taken", posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
+  ["About the seat at Copper Lantern", "Plan a dinner", "Maya said no this time", () => email.sendSeatAnswer(to, { club, answer: "no", posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
+  ["The seat at Copper Lantern is off", "Plan a dinner", "Maya took the offer down", () => email.sendSeatAnswer(to, { club, answer: "off", posterName: "Maya", restaurantName: "Copper Lantern", when: booked, url })],
 ];
 
 for (const [subject, button, says, send] of EMAILS) {
