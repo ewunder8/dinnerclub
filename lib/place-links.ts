@@ -16,3 +16,12 @@ export function safeBeliUrl(url: string | null | undefined): string | null {
     return null;
   }
 }
+
+/** The Beli link someone pasted, without tracking extras, or null if it isn't one */
+export function cleanBeliUrl(input: string): string | null {
+  const text = input.trim();
+  const safe = safeBeliUrl(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`);
+  if (!safe) return null;
+  const { origin, pathname } = new URL(safe);
+  return pathname === "/" ? null : `${origin}${pathname}`;
+}

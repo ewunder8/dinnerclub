@@ -1,21 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Place } from "@/lib/place-text";
 import type { Database } from "@/lib/supabase/database.types";
-
-type PickedRestaurant = {
-  place_id: string;
-  name: string;
-  address: string | null;
-  lat?: number | null;
-  lng?: number | null;
-  types?: string[] | null;
-};
 
 // Make sure a restaurant picked in the browser has a restaurant_cache row.
 // Search results only have some of the details, so this never touches an
 // existing row, then asks the server to fill in the rest from Google.
 export async function saveRestaurant(
   supabase: SupabaseClient<Database>,
-  restaurant: PickedRestaurant,
+  restaurant: Place,
   beliUrl?: string | null
 ): Promise<{ error?: string }> {
   const { place_id, name, address, lat, lng, types } = restaurant;

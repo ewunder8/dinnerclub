@@ -8,6 +8,11 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
 
+/** What a new row needs: columns the database fills in, or that may be empty, can be left out */
+type InsertRow<Row, Defaulted extends keyof Row> =
+  { [K in keyof Row as K extends Defaulted ? never : null extends Row[K] ? never : K]: Row[K] } &
+  { [K in keyof Row as K extends Defaulted ? K : null extends Row[K] ? K : never]?: Row[K] };
+
 export type Database = {
   public: {
     Tables: {
@@ -272,21 +277,10 @@ export type Database = {
           // 028
           timezone: string | null;
         };
-        Insert: Omit<
+        Insert: InsertRow<
           Database["public"]["Tables"]["dinners"]["Row"],
-          "id" | "created_at" | "status" | "voting_open" | "poll_min_options" | "suggestion_mode" | "planning_stage" | "emoji" | "plus_ones_enabled" | "plus_ones_max" | "timezone"
-        > & {
-          // Fields with DB defaults — optional on insert
-          status?: "polling" | "seeking_reservation" | "waitlisted" | "confirmed" | "completed" | "cancelled";
-          voting_open?: boolean;
-          poll_min_options?: number;
-          suggestion_mode?: "owner_only" | "members" | "hybrid";
-          planning_stage?: "date_voting" | "restaurant_voting" | "winner";
-          emoji?: string | null;
-          plus_ones_enabled?: boolean;
-          plus_ones_max?: number | null;
-          timezone?: string | null;
-        };
+          "id" | "created_at" | "status" | "voting_open" | "poll_min_options" | "suggestion_mode" | "planning_stage" | "plus_ones_enabled"
+        >;
         Update: Partial<Database["public"]["Tables"]["dinners"]["Insert"]>;
         Relationships: [
           {
@@ -342,7 +336,7 @@ export type Database = {
           note: string | null;
           created_at: string;
         };
-        Insert: Omit<Database["public"]["Tables"]["poll_options"]["Row"], "id" | "created_at">;
+        Insert: InsertRow<Database["public"]["Tables"]["poll_options"]["Row"], "id" | "created_at">;
         Update: Partial<Database["public"]["Tables"]["poll_options"]["Insert"]>;
         Relationships: [
           {

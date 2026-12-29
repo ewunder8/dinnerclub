@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { loadNightPoll } from "@/lib/dinner-nights";
 import { googleMapsUrl, safeBeliUrl } from "@/lib/place-links";
 import { dinnerLinkState, dinnerNight, hostFirstName, upcomingNights, type DinnerLinkState, type DinnerNight } from "@/lib/dinner-link";
 
@@ -76,9 +77,9 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
   }
 
   const winner = dinner.winning_restaurant_place_id;
-  const [hostName, nights, places] = await Promise.all([
+  const [hostName, poll, places] = await Promise.all([
     loadHostName(admin, dinner.created_by),
-    loadNights(admin, dinner.id),
+    loadNightPoll(admin, dinner.id),
     winner ? loadPlaces(admin, [winner]) : loadSuggestedPlaces(admin, dinner.id),
   ]);
 
@@ -92,7 +93,7 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
       clubCity: club.city,
       clubColor: club.color,
       hostName,
-      nights: upcomingNights(nights, now),
+      nights: upcomingNights((poll?.nights ?? []).map((night) => night.date), now),
       lockedNight: dinnerNight(dinner),
       places,
       placeDecided: !!winner,
@@ -116,17 +117,6 @@ async function loadHostName(admin: AdminClient, hostId: string | null): Promise<
   if (!hostId) return null;
   const { data } = await admin.from("users").select("name").eq("id", hostId).maybeSingle();
   return hostFirstName(data?.name);
-}
-
-async function loadNights(admin: AdminClient, dinnerId: string): Promise<string[]> {
-  const { data: poll } = await admin.from("availability_polls").select("id").eq("dinner_id", dinnerId).maybeSingle();
-  if (!poll) return [];
-  const { data: dates } = await admin
-    .from("availability_poll_dates")
-    .select("proposed_date")
-    .eq("poll_id", poll.id)
-    .order("proposed_date");
-  return (dates ?? []).map((d) => d.proposed_date);
 }
 
 async function loadSuggestedPlaces(admin: AdminClient, dinnerId: string): Promise<DinnerPreview["places"]> {

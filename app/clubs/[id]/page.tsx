@@ -1,7 +1,7 @@
 import { getClubInvite } from "@/lib/club-invite";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
-import { extractCuisineFromTypes } from "@/lib/places";
+import { extractCuisineFromTypes } from "@/lib/place-text";
 import BottomBar from "@/components/BottomBar";
 import ClubCard, { CardFaces } from "@/components/ClubCard";
 import TopBar from "@/components/TopBar";

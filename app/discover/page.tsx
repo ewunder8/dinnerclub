@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import NavUser from "@/components/NavUser";
 import { scoreToStars, wouldReturnPct } from "@/lib/countdown";
-import { extractCuisineFromTypes } from "@/lib/places";
+import { extractCuisineFromTypes } from "@/lib/place-text";
 import type { DinnerRatingSummary, RestaurantCache } from "@/lib/supabase/database.types";
 import ClubStatsCard from "@/app/clubs/[id]/ClubStatsCard";
 

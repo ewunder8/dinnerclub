@@ -7,8 +7,14 @@ import type { PlaceSearchResult } from "@/app/api/places/search/route";
 const PAUSE_MS = 700;
 const MIN_LENGTH = 3;
 
-type SearchState = { results: PlaceSearchResult[]; searching: boolean; error: string | null };
-const IDLE: SearchState = { results: [], searching: false, error: null };
+type SearchState = {
+  results: PlaceSearchResult[];
+  searching: boolean;
+  error: string | null;
+  /** What was typed for these results, so "nothing found" never shows too early */
+  searchedFor: string | null;
+};
+const IDLE: SearchState = { results: [], searching: false, error: null, searchedFor: null };
 
 // Kept until the page is reloaded. Failed searches aren't stored, so they can be retried.
 const pastSearches = new Map<string, PlaceSearchResult[]>();
@@ -40,13 +46,13 @@ export function useRestaurantSearch(input: string, clubCity?: string | null): Se
     if (query.length < MIN_LENGTH) { setState(IDLE); return; }
 
     const past = pastSearches.get(searchKey(query, city));
-    if (past) { setState({ ...IDLE, results: past }); return; }
+    if (past) { setState({ ...IDLE, results: past, searchedFor: query }); return; }
 
     let outdated = false;
     const timer = setTimeout(async () => {
       setState((s) => ({ ...s, searching: true }));
       const outcome = await searchRestaurants(query, city);
-      if (!outdated) setState({ ...outcome, searching: false });
+      if (!outdated) setState({ ...outcome, searching: false, searchedFor: query });
     }, PAUSE_MS);
     return () => { outdated = true; clearTimeout(timer); };
   }, [query, city]);

@@ -18,7 +18,7 @@ import ShareActions from "@/components/ShareActions";
 import EditDinnerDetails from "./EditDinnerDetails";
 import DinnerComments from "./DinnerComments";
 import type { DinnerComment } from "./DinnerComments";
-import { extractCuisineFromTypes } from "@/lib/places";
+import { extractCuisineFromTypes } from "@/lib/place-text";
 import { formatTargetDay } from "@/lib/timezone";
 
 type PollDate = { id: string; proposed_date: string };

@@ -63,6 +63,17 @@ export function dinnerName(nights: string[]): string {
   return `${formatTargetDay(dateOnlyToTimestamp(first), { month: "long" })} dinner`;
 }
 
+/** "Maybe at Little Harbor or 2 others", or null while nobody has an idea */
+export function maybePlaces(names: string[]): string | null {
+  if (names.length === 0) return null;
+  return `Maybe at ${names.length < 3 ? listWith("or", names) : `${names[0]} or ${names.length - 1} others`}`;
+}
+
+/** Hosts count as Yes on every night they offer */
+export function inForNights(count: number): string {
+  return ["You're in", "You're in for both nights", "You're in for all three"][count - 1] ?? "You're in";
+}
+
 // ── Counting answers ──
 
 export type NightResponse = {

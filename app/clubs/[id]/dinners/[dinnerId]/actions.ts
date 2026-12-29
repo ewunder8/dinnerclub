@@ -93,6 +93,28 @@ export async function updateDinnerDetails({
   return {};
 }
 
+/** The small choices offered once a club dinner is sent. Leaves out whatever isn't passed. */
+export async function saveDinnerExtras({ dinnerId, title, plusOnes }: {
+  dinnerId: string; title?: string; plusOnes?: boolean;
+}): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "You've been signed out. Refresh this page to log in again." };
+
+  const { data: dinner } = await supabase.from("dinners").select("created_by, club_id").eq("id", dinnerId).maybeSingle();
+  if (!dinner?.club_id) return { error: "Dinner not found." };
+  if (dinner.created_by !== user.id && !(await getIsCohost(dinnerId, user.id, supabase))) {
+    return { error: "Only the dinner's hosts can change this." };
+  }
+
+  const name = title?.trim().slice(0, 60);
+  const { error } = await supabase
+    .from("dinners")
+    .update({ ...(name ? { title: name } : {}), ...(typeof plusOnes === "boolean" ? { plus_ones_enabled: plusOnes } : {}) })
+    .eq("id", dinnerId);
+  return error ? { error: "That wasn't saved. Try again." } : {};
+}
+
 export async function lockRsvps({ dinnerId }: { dinnerId: string }): Promise<{ error?: string }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

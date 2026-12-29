@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import UserAvatar from "@/components/UserAvatar";
 import NavUser from "@/components/NavUser";
 import { scoreToStars } from "@/lib/countdown";
-import { extractCuisineFromTypes, formatPriceLevel } from "@/lib/places";
+import { extractCuisineFromTypes, formatPriceLevel } from "@/lib/place-text";
 
 const DIETARY_EMOJI: Record<string, string> = {
   "Vegetarian": "🌱",

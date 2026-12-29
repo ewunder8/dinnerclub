@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import Sheet from "@/components/Sheet";
 import { plainButton, textLink } from "@/components/styles";
-import { copyToClipboard, shareViaNative } from "@/lib/sharing";
+import { copyLink, shareLink } from "@/lib/share-link";
 import EmailInviteForm from "./EmailInviteForm";
 import { refreshInviteLink } from "./actions";
 
@@ -18,17 +18,6 @@ export default function InviteFriends({ token: firstToken, clubId, clubName }: P
   const [error, setError] = useState<string | null>(null);
 
   const url = () => `${process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin}/join/${token}`;
-
-  const copy = async () => {
-    if (await copyToClipboard(url())) toast.success("Link copied. Paste it in your group chat.");
-    else toast.error(`Couldn't copy it. The link is ${url()}`, { duration: 20000 });
-  };
-
-  const share = () =>
-    // Closing the share menu is a choice, so it doesn't fall back to copying
-    typeof navigator.share === "function"
-      ? shareViaNative({ title: clubName, text: `Join ${clubName} on dinnerclub!`, url: url() })
-      : copy();
 
   const renew = async () => {
     setRenewing(true);
@@ -45,13 +34,13 @@ export default function InviteFriends({ token: firstToken, clubId, clubName }: P
 
   return (
     <>
-      <button type="button" onClick={share} className={plainButton}>Text it to friends</button>
+      <button type="button" onClick={() => shareLink({ title: clubName, text: `Join ${clubName} on dinnerclub!`, url: url() })} className={plainButton}>Text it to friends</button>
       <button type="button" onClick={() => setOpen(true)} className={`${textLink} self-start`}>Email someone, or copy the link</button>
       {open && (
         <Sheet title="Invite friends" onClose={() => setOpen(false)}>
           <EmailInviteForm token={token} />
           <div className="border-t border-black/8 pt-2 flex flex-col items-start">
-            <button type="button" onClick={copy} className={textLink}>Copy the link</button>
+            <button type="button" onClick={() => copyLink(url())} className={textLink}>Copy the link</button>
             <button type="button" onClick={renew} disabled={renewing} className={textLink}>
               {renewing ? "Making a new link…" : "Make a new link"}
             </button>

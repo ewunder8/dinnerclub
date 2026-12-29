@@ -37,7 +37,7 @@ export default function RootLayout({
         {children}
         <AuthRedirectHandler />
         <ServiceWorkerRegistration />
-        <Toaster position="bottom-center" richColors />
+        <Toaster position="top-center" richColors />
       </body>
     </html>
   );

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  answersFromText, answersToText, bestNight, dinnerName, formatNight, listWith,
+  answersFromText, answersToText, bestNight, dinnerName, formatNight, inForNights, listWith,
+  maybePlaces,
   nightsProblem, tallyHeading, tallyNights, weekendNights, whoCant,
 } from "../lib/nights.ts";
 
@@ -106,4 +107,17 @@ test("a tampered address gives only real answers", () => {
   assert.deepEqual(answersFromText("hello"), {});
   assert.deepEqual(answersFromText("2027-01-08-yes.2027-13-45-yes.2027-01-09-sure"), { "2027-01-08": "yes" });
   assert.deepEqual(Object.keys(answersFromText(Array.from({ length: 28 }, (_, i) => `2027-01-${String(i + 1).padStart(2, "0")}-yes`).join("."))).length, 10);
+});
+
+test("the card says where dinner might be, once someone has an idea", () => {
+  assert.equal(maybePlaces([]), null);
+  assert.equal(maybePlaces(["Little Harbor"]), "Maybe at Little Harbor");
+  assert.equal(maybePlaces(["Little Harbor", "Casa Nopal"]), "Maybe at Little Harbor or Casa Nopal");
+  assert.equal(maybePlaces(["Little Harbor", "Casa Nopal", "Slow Broth"]), "Maybe at Little Harbor or 2 others");
+});
+
+test("the host is told which nights they're in for", () => {
+  assert.equal(inForNights(1), "You're in");
+  assert.equal(inForNights(2), "You're in for both nights");
+  assert.equal(inForNights(3), "You're in for all three");
 });
