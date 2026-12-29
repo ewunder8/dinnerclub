@@ -4,21 +4,26 @@ import { redirect } from "next/navigation";
 import { isInviteExpired } from "@/lib/utils";
 import { joinClubFromInvite } from "@/lib/join-club";
 import { dinnerLinkPath, joinCompletePath } from "@/lib/dinner-link";
+import { loadNightPoll, saveNightAnswers } from "@/lib/dinner-nights";
+import { answersFromText, type NightAnswers } from "@/lib/nights";
 import { loginPath } from "@/lib/return-path";
 
 // Called after login/signup when joining via invite link.
 // Adds the user to the club and redirects to the club page, or with ?dinner= to that dinner.
 export default async function JoinCompletePage(props: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ dinner?: string | string[] }>;
+  searchParams: Promise<{ dinner?: string | string[]; answers?: string | string[] }>;
 }) {
-  const [params, { dinner }] = await Promise.all([props.params, props.searchParams]);
+  const [params, { dinner, answers: rawAnswers }] = await Promise.all([props.params, props.searchParams]);
+
+  // What they answered before joining
+  const answers = answersFromText(typeof rawAnswers === "string" ? rawAnswers : null);
 
   // The dinner link checks who's asking and sends members on to the dinner,
   // or explains what's wrong, so everything about the dinner is left to it.
   const dinnerLink = typeof dinner === "string" ? dinnerLinkPath(params.token, dinner) : null;
   const thisPage = typeof dinner === "string"
-    ? joinCompletePath(params.token, dinner)
+    ? joinCompletePath(params.token, dinner, answers)
     : `/join/${params.token}/complete`;
 
   const supabase = await createClient();
@@ -53,5 +58,28 @@ export default async function JoinCompletePage(props: {
 
   await joinClubFromInvite(admin, { invite, clubId, userId: user.id });
 
+  if (typeof dinner === "string") await saveEarlyAnswers(admin, { dinnerId: dinner, clubId, userId: user.id, answers });
+
   redirect(dinnerLink ?? `/clubs/${clubId}`);
+}
+
+/** Never stops anyone from joining: if the night is set by now, or saving fails, the dinner page takes it from there. */
+async function saveEarlyAnswers(
+  admin: ReturnType<typeof createAdminClient>,
+  { dinnerId, clubId, userId, answers }: { dinnerId: string; clubId: string; userId: string; answers: NightAnswers }
+): Promise<void> {
+  if (Object.keys(answers).length === 0) return;
+  // The invite is only good for its own club's dinners
+  const { data: dinner } = await admin
+    .from("dinners")
+    .select("id")
+    .eq("id", dinnerId)
+    .eq("club_id", clubId)
+    .eq("status", "polling")
+    .eq("planning_stage", "date_voting")
+    .maybeSingle();
+  const poll = dinner && (await loadNightPoll(admin, dinner.id));
+  if (!poll) return;
+  const { error } = await saveNightAnswers(admin, { poll, userId, answers, keep: true });
+  if (error) console.error("Couldn't save answers given before joining:", error);
 }

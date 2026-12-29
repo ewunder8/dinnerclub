@@ -1,11 +1,15 @@
 import { notFound, redirect } from "next/navigation";
-import ClubCard from "@/components/ClubCard";
+import ClubCard, { CardNight } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
-import { dinnerLinkPath, joinCompletePath, type DinnerNight } from "@/lib/dinner-link";
-import { loadDinnerLink, type DinnerPreview } from "@/lib/dinner-link-data";
+import PlaceLinks from "@/components/PlaceLinks";
+import { sectionHeading, textLink } from "@/components/styles";
+import { dinnerLinkPath, type DinnerNight } from "@/lib/dinner-link";
+import { loadDinnerLink } from "@/lib/dinner-link-data";
+import { formatNight, listWith, maybePlaces } from "@/lib/nights";
 import { loginPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
-import { dateOnlyToTimestamp, formatInZone } from "@/lib/timezone";
+import { formatInZone } from "@/lib/timezone";
+import AnswerThenJoin from "./AnswerThenJoin";
 
 // The link people share for a club dinner. Members go straight to the dinner.
 // Everyone else sees what's planned, and can join the club from here.
@@ -49,117 +53,63 @@ export default async function DinnerLinkPage(props: {
 
   if (!preview) notFound();
 
-  const joinPath = joinCompletePath(token, dinnerId);
   const planning = preview.hostName ? `${preview.hostName} is planning a dinner` : "You're invited to a dinner";
-  const intro = state === "past" ? "You've been invited to join" : planning;
+  const past = state === "past";
+  const nights = past || preview.lockedNight ? [] : preview.nights;
+  const winner = preview.placeDecided ? preview.places[0] : null;
 
   return (
-    <main className="min-h-screen bg-slate flex flex-col items-center justify-center p-6">
-      <p className="font-sans text-xl font-extrabold text-white/40 mb-12">
-        dinner<span className="text-citrus">club</span>
-      </p>
-
-      <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
-        <div className="p-5 pb-0">
+    <main className="min-h-dvh bg-surface flex flex-col">
+      <header className="bg-slate min-h-[64px] flex items-center justify-center">
+        <p className="font-sans text-xl font-extrabold text-white">dinner<span className="text-citrus">club</span></p>
+      </header>
+      <AnswerThenJoin
+        token={token}
+        dinnerId={dinnerId}
+        clubName={preview.clubName}
+        nights={nights}
+        signedIn={!!user}
+        top={
           <ClubCard
             name={preview.clubName}
             emoji={preview.clubEmoji}
             city={preview.clubCity}
             color={preview.clubColor}
             heading="h1"
-            intro={intro}
-          />
-        </div>
-
-        <div className="p-8 flex flex-col gap-6">
-          {state === "past" ? (
-            <p className="text-ink">This dinner already happened. You can still join for the next one.</p>
-          ) : (
-            <>
-              <Night preview={preview} />
-              <Places preview={preview} />
-            </>
-          )}
-
-          <div>
-            {/* A plain link: opening the join page is what joins the club, so it must never load early */}
-            <a
-              href={user ? joinPath : loginPath(joinPath, { signup: true })}
-              className="block w-full bg-slate text-white text-center font-bold py-4 px-4 rounded-xl hover:bg-slate-light transition-colors break-words"
-            >
-              Join {preview.clubName}
-            </a>
-            {!user && (
-              <p className="text-ink-muted text-xs text-center mt-3">
-                You&apos;ll create a free account or log in. Takes 30 seconds.
-              </p>
+            intro={past ? "You've been invited to join" : planning}
+            seal={!past && preview.lockedNight ? "The night is set" : undefined}
+          >
+            {!past && (preview.lockedNight || nights.length > 0) && (
+              <CardNight
+                color={preview.clubColor}
+                when={preview.lockedNight ? lockedText(preview.lockedNight) : listWith("or", nights.map((night) => formatNight(night, "short")))}
+                where={winner ? winner.name : maybePlaces(preview.places.map((place) => place.name))}
+              />
             )}
-            {logIn && (
-              <a href={logIn.href} className="block text-ink-muted text-sm text-center underline mt-2 py-2 hover:text-ink transition-colors">
-                {logIn.label}
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
+          </ClubCard>
+        }
+      >
+        {past && <p>This dinner already happened. You can still join for the next one.</p>}
+        {!past && !preview.lockedNight && nights.length === 0 && <p>The night is still to be decided.</p>}
+        {!past && preview.places.length > 0 && (
+          <section>
+            <h2 className={sectionHeading}>{winner ? "Where" : "Places so far"}</h2>
+            <ul className="flex flex-col divide-y divide-black/8">
+              {preview.places.map((place) => (
+                <li key={place.id} className="py-2">
+                  <p className="font-semibold [overflow-wrap:anywhere]">{place.name}</p>
+                  <div className="flex gap-5"><PlaceLinks place={{ place_id: place.id, name: place.name, beli_url: place.beliUrl }} /></div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {logIn && <a href={logIn.href} className={`${textLink} self-start`}>{logIn.label}</a>}
+      </AnswerThenJoin>
     </main>
   );
 }
 
-function formatNight({ at, timeZone }: DinnerNight): string {
+function lockedText({ at, timeZone }: DinnerNight): string {
   return formatInZone(at, timeZone, { weekday: "long", month: "short", day: "numeric" });
-}
-
-function Night({ preview }: { preview: DinnerPreview }) {
-  if (preview.lockedNight) {
-    return <p className="text-ink font-semibold">It&apos;s on {formatNight(preview.lockedNight)}.</p>;
-  }
-  if (preview.nights.length === 0) {
-    return <p className="text-ink">The night is still to be decided.</p>;
-  }
-  return (
-    <section>
-      <h2 className="text-sm text-ink-muted mb-2">Nights to choose from</h2>
-      <ul className="flex flex-col gap-1">
-        {preview.nights.map((night) => (
-          <li key={night} className="text-ink font-semibold">{formatNight({ at: dateOnlyToTimestamp(night), timeZone: "UTC" })}</li>
-        ))}
-      </ul>
-      <p className="text-ink-muted text-sm mt-3">Join to say which ones work for you.</p>
-    </section>
-  );
-}
-
-function Places({ preview }: { preview: DinnerPreview }) {
-  if (preview.places.length === 0) return null;
-  return (
-    <section>
-      <h2 className="text-sm text-ink-muted mb-2">{preview.placeDecided ? "Where" : "Places so far"}</h2>
-      <ul className="flex flex-col gap-2">
-        {preview.places.map((place) => (
-          <li key={place.id}>
-            <p className="text-ink font-semibold break-words">{place.name}</p>
-            <div className="flex gap-4">
-              <PlaceLink href={place.mapsUrl} label="Google Maps" place={place.name} />
-              {place.beliUrl && <PlaceLink href={place.beliUrl} label="Beli" place={place.name} />}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function PlaceLink({ href, label, place }: { href: string; label: string; place: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${place} on ${label}`}
-      className="text-ink-muted text-sm underline py-1.5 hover:text-ink transition-colors"
-    >
-      {label}
-    </a>
-  );
 }

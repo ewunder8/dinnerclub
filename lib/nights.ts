@@ -1,7 +1,7 @@
 // Rules for picking a dinner's night: which nights to offer, what people answered,
 // and which one works best. Nights are plain days, "YYYY-MM-DD".
 // It only takes data and returns words, so tests/nights.test.mjs can cover it.
-import { dateOnlyToTimestamp, formatTargetDay } from "@/lib/timezone";
+import { dateOnlyToTimestamp, formatTargetDay, isoToZonedInput, resolveTimeZone } from "@/lib/timezone";
 import { upcomingNights } from "@/lib/dinner-link";
 
 export type NightAnswer = "yes" | "maybe" | "no";
@@ -24,6 +24,11 @@ function isDay(value: unknown): value is string {
 
 export function addDays(day: string, count: number): string {
   return new Date(Date.parse(dateOnlyToTimestamp(day)) + count * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Today where the dinner is. The server's own day is ahead of ours in the evening. */
+export function todayIn(timeZone: string | null | undefined, now: Date = new Date()): string {
+  return isoToZonedInput(now.toISOString(), resolveTimeZone(timeZone)).slice(0, 10);
 }
 
 /** The next six Fridays and Saturdays, today included */
@@ -134,6 +139,40 @@ export function whoCant({ maybe, no, waiting }: Pick<NightRow, "yes" | "maybe" |
   ].filter((part) => part !== false);
   if (parts.length === 0) return "Everyone is free";
   return parts.length === 1 ? parts[0] : `${parts.join(". ")}.`;
+}
+
+/** "2 of 4 can" */
+export function nightCount({ yes }: Pick<NightRow, "yes">, total: number): string {
+  if (total > 1 && yes.length === total) return total === 2 ? "Both can" : `All ${total} can`;
+  return `${yes.length} of ${total} can`;
+}
+
+// ── One person's answers ──
+
+type OfferedNight = { id: string; date: string };
+
+export function myAnswers(responses: NightResponse[], userId: string, nights: OfferedNight[]): NightAnswers {
+  const mine = responses.filter((r) => r.user_id === userId);
+  const saidNone = mine.some((r) => r.none_of_the_above);
+  const answers: NightAnswers = {};
+  for (const { id, date } of nights) {
+    const answer = mine.find((r) => r.date_id === id)?.available ?? (saidNone ? "no" : null);
+    if (isAnswer(answer)) answers[date] = answer;
+  }
+  return answers;
+}
+
+/** Answers as they're saved, leaving out nights nobody offered and anything that isn't an answer */
+export function rowsToSave(answers: unknown, nights: OfferedNight[]): { date_id: string; available: NightAnswer }[] {
+  if (!answers || typeof answers !== "object") return [];
+  return nights.flatMap(({ id, date }) => {
+    const available = (answers as Record<string, unknown>)[date];
+    return isAnswer(available) ? [{ date_id: id, available }] : [];
+  });
+}
+
+export function replyHeading(answers: NightAnswers): string {
+  return Object.values(answers).includes("yes") ? "You're in." : "Thanks for telling us.";
 }
 
 // ── Answers from someone who isn't in the club yet ──

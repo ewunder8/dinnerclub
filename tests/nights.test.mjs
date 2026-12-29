@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   answersFromText, answersToText, bestNight, dinnerName, formatNight, inForNights, listWith,
-  maybePlaces,
-  nightsProblem, tallyHeading, tallyNights, weekendNights, whoCant,
+  maybePlaces, myAnswers, nightCount, nightsProblem, replyHeading, rowsToSave,
+  tallyHeading, tallyNights, todayIn, weekendNights, whoCant,
 } from "../lib/nights.ts";
 
 const members = [
@@ -120,4 +120,43 @@ test("the host is told which nights they're in for", () => {
   assert.equal(inForNights(1), "You're in");
   assert.equal(inForNights(2), "You're in for both nights");
   assert.equal(inForNights(3), "You're in for all three");
+});
+
+test("today is the day where the dinner is, not on the server", () => {
+  const now = new Date("2027-01-02T03:00:00Z");
+  assert.equal(todayIn("America/Chicago", now), "2027-01-01");
+  assert.equal(todayIn("Europe/Paris", now), "2027-01-02");
+  assert.equal(todayIn(null, now), "2027-01-01");
+});
+
+test("someone's own answers, by night", () => {
+  const responses = [said("m", "n8", "yes"), said("a", "n9", "no")];
+  assert.deepEqual(myAnswers(responses, "m", nights), { "2027-01-08": "yes" });
+  assert.deepEqual(myAnswers(responses, "s", nights), {});
+  // "None of these" from before the redesign counts as No to every night
+  assert.deepEqual(myAnswers([none("m")], "m", nights), { "2027-01-08": "no", "2027-01-09": "no" });
+});
+
+test("only answers to nights that were offered get saved", () => {
+  const answers = { "2027-01-08": "yes", "2027-01-09": "maybe", "2027-03-01": "yes" };
+  assert.deepEqual(rowsToSave(answers, nights), [
+    { date_id: "n9", available: "maybe" }, { date_id: "n8", available: "yes" },
+  ]);
+  assert.deepEqual(rowsToSave({ "2027-01-08": "definitely" }, nights), []);
+  assert.deepEqual(rowsToSave(null, nights), []);
+});
+
+test("how many can make a night", () => {
+  const row = (yes) => ({ yes: Array(yes).fill("x") });
+  assert.equal(nightCount(row(4), 4), "All 4 can");
+  assert.equal(nightCount(row(2), 2), "Both can");
+  assert.equal(nightCount(row(2), 4), "2 of 4 can");
+  assert.equal(nightCount(row(0), 4), "0 of 4 can");
+  assert.equal(nightCount(row(1), 1), "1 of 1 can");
+});
+
+test("what someone reads after answering", () => {
+  assert.equal(replyHeading({ a: "yes", b: "no" }), "You're in.");
+  assert.equal(replyHeading({ a: "maybe", b: "no" }), "Thanks for telling us.");
+  assert.equal(replyHeading({ a: "no" }), "Thanks for telling us.");
 });

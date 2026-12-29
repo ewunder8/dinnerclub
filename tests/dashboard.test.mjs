@@ -91,7 +91,8 @@ test("a club night stays until the day is over in its own time zone", () => {
 test("with no night set, the card shows the dinner still picking one", () => {
   const { card } = build({ dinners: [picking()] });
   assert.equal(card.kind, "picking");
-  assert.equal(card.when, "a night you're all picking");
+  assert.equal(card.when.replaceAll("\u00a0", " "), "Fri Jan 15, Sat Jan 16 or Fri Jan 22");
+  assert.equal(card.where, null);
 });
 
 test("with nothing planned, the card offers the club that has waited longest", () => {

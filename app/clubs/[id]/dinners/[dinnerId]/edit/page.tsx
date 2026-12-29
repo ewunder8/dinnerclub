@@ -40,7 +40,7 @@ export default async function EditClubDinnerPage(props: {
 
   // Cohosts and eligible members (only original creator can manage cohosts)
   const [{ data: rawCohosts }, { data: clubMembers }] = await Promise.all([
-    supabase.from("dinner_cohosts").select("user_id, users ( name, email )").eq("dinner_id", params.dinnerId),
+    supabase.from("dinner_cohosts").select("user_id, users!dinner_cohosts_user_id_fkey ( name, email )").eq("dinner_id", params.dinnerId),
     isOriginalCreator
       ? supabase.from("club_members").select("user_id, users ( name, email )").eq("club_id", params.id)
       : Promise.resolve({ data: [] }),

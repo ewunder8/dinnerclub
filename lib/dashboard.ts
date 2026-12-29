@@ -2,6 +2,7 @@
 // you, and what each dinner and club says about itself. It only takes data and
 // returns words, so tests/dashboard.test.mjs can cover it.
 // The data comes from lib/dashboard-data.ts.
+import { formatNight as nightWords, listWith } from "@/lib/nights";
 import {
   DEFAULT_TIME_ZONE, calendarDaysUntil, dateOnlyToTimestamp, daysUntilTargetDay,
   formatInZone, formatTargetDay, resolveTimeZone,
@@ -73,7 +74,7 @@ export type DashboardCard =
       myAnswer: "going" | "not_going" | null;
       going: string[];
     })
-  | (Look & { kind: "picking"; opener: string; sub: string; when: string; where: string; href: string })
+  | (Look & { kind: "picking"; opener: string; sub: string; when: string; where: null; href: string })
   | (Look & { kind: "plan"; opener: string; sub: string; clubId: string })
   | { kind: "welcome" };
 
@@ -190,7 +191,7 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
         id: picking.id,
         card: {
           kind: "picking", ...look(picking), opener: "Your next dinner", sub: hostLine(picking),
-          when: "a night you're all picking", where: "Place: you'll vote on it next", href: hrefOf(picking),
+          when: listWith("or", nightsLeft(picking).sort().map((night) => nightWords(night, "short"))), where: null, href: hrefOf(picking),
         },
       };
     }

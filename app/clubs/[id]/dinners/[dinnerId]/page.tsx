@@ -1,37 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
-import { getClubDietaryNeeds } from "@/lib/dietary";
 import { notFound, redirect } from "next/navigation";
 import NavUser from "@/components/NavUser";
-import {
-  getPollState,
-  getPollStateLabel,
-  rankOptions,
-  getUserVote,
-  formatThemeSummary,
-  canSuggest,
-  canRemoveSuggestion,
-} from "@/lib/poll";
 import { isRatingWindowOpen } from "@/lib/countdown";
-import type { RestaurantCache, Vote, User, RSVP, ReservationAttempt } from "@/lib/supabase/database.types";
-import SuggestRestaurant from "./SuggestRestaurant";
-import PollOptionCard from "./PollOptionCard";
-import OwnerControls from "./OwnerControls";
+import type { RestaurantCache, User, RSVP } from "@/lib/supabase/database.types";
 import CountdownView from "./CountdownView";
 import RatingsForm from "./RatingsForm";
-import ConfirmReservationForm from "./ConfirmReservationForm";
 import ReservationAttempts from "./ReservationAttempts";
 import CancelDinnerButton from "./CancelDinnerButton";
 import MarkCompletedButton from "./MarkCompletedButton";
 import DinnerComments from "./DinnerComments";
 import type { DinnerComment } from "./DinnerComments";
-import ShareActions from "@/components/ShareActions";
-import RefreshButton from "./RefreshButton";
-import EditDinnerDetails from "./EditDinnerDetails";
-import DinnerPlanningView from "./DinnerPlanningView";
-import CoHostManager from "./CoHostManager";
-import LocalDate from "@/components/LocalDate";
+import PlanningDinner from "./PlanningDinner";
 import LinkProblem from "@/components/LinkProblem";
 import { clubDinnerShareUrl, getClubInvite } from "@/lib/club-invite";
+import { loadNightPoll } from "@/lib/dinner-nights";
 import { loginPath } from "@/lib/return-path";
 import { formatTargetDay } from "@/lib/timezone";
 
@@ -145,163 +127,20 @@ export default async function DinnerPage(props: {
       (planningStage === "winner" && !(dinner.status === "confirmed" && dinner.reservation_datetime)));
 
   if (inPlanningFlow) {
-    // Fetch availability poll linked to this dinner
-    const { data: availPoll } = await supabase
-      .from("availability_polls")
-      .select("*")
-      .eq("dinner_id", params.dinnerId)
-      .maybeSingle();
-
-    // Only enter planning flow if a linked poll exists (guards old dinners)
-    if (availPoll) {
-      const [
-        { data: pollDates },
-        { data: availResponses },
-        { data: clubMembers },
-        { count: memberCount },
-        { data: rawOptions },
-        { data: rawVotes },
-        { data: rawRsvps },
-        { data: rawAttempts },
-        { data: clubData },
-        { data: rawWishlist },
-        { data: rawCohosts },
-        { data: creatorProfile },
-        { data: rawComments },
-        dietaryRestrictions,
-      ] = await Promise.all([
-        supabase.from("availability_poll_dates").select("*").eq("poll_id", availPoll.id).order("proposed_date"),
-        supabase.from("availability_responses").select("*").eq("poll_id", availPoll.id),
-        supabase.from("club_members").select("user_id, users ( name, email, avatar_url )").eq("club_id", params.id),
-        supabase.from("club_members").select("*", { count: "exact", head: true }).eq("club_id", params.id),
-        supabase.from("poll_options").select("*").eq("dinner_id", params.dinnerId).is("removed_at", null),
-        supabase.from("votes").select("*").eq("dinner_id", params.dinnerId),
-        supabase.from("rsvps").select("*, users ( id, name, email, avatar_url )").eq("dinner_id", params.dinnerId),
-        supabase.from("reservation_attempts").select("*, users ( id, name, email, avatar_url )").eq("dinner_id", params.dinnerId).in("status", ["attempting", "waitlisted", "succeeded"]).order("created_at", { ascending: true }),
-        supabase.from("clubs").select("city").eq("id", params.id).single(),
-        supabase.from("club_wishlist").select("place_id").eq("club_id", params.id),
-        supabase.from("dinner_cohosts").select("user_id, users ( name, email, avatar_url )").eq("dinner_id", params.dinnerId),
-        dinner.created_by
-          ? supabase.from("users").select("name, email, avatar_url").eq("id", dinner.created_by).single()
-          : Promise.resolve({ data: null }),
-        supabase.from("dinner_comments").select("id, user_id, body, created_at, users ( name, email )").eq("dinner_id", params.dinnerId).order("created_at", { ascending: true }),
-        getClubDietaryNeeds(params.id),
-      ]);
-
-      // Build restaurant map for poll options
-      const opts = rawOptions ?? [];
-      let restaurantMap: Record<string, RestaurantCache> = {};
-      if (opts.length > 0) {
-        const { data: restaurants } = await supabase
-          .from("restaurant_cache")
-          .select("*")
-          .in("place_id", opts.map((o) => o.place_id));
-        for (const r of restaurants ?? []) {
-          restaurantMap[r.place_id] = r as RestaurantCache;
-        }
-      }
-
-      const votesByOption: Record<string, Vote[]> = {};
-      for (const v of rawVotes ?? []) {
-        if (!votesByOption[v.option_id]) votesByOption[v.option_id] = [];
-        votesByOption[v.option_id].push(v as Vote);
-      }
-
-      const mergedOptions = opts
-        .filter((o) => restaurantMap[o.place_id])
-        .map((o) => ({ ...o, votes: votesByOption[o.id] ?? [], restaurant_cache: restaurantMap[o.place_id] }));
-
-      // Wishlist items not already in the poll
-      const pollPlaceIds = new Set(opts.map((o) => o.place_id));
-      const wishlistPlaceIds = (rawWishlist ?? []).map((w) => w.place_id).filter((id) => !pollPlaceIds.has(id));
-      let wishlistForPoll: { place_id: string; name: string; address: string | null }[] = [];
-      if (wishlistPlaceIds.length > 0) {
-        const { data: wRestaurants } = await supabase
-          .from("restaurant_cache")
-          .select("place_id, name, address")
-          .in("place_id", wishlistPlaceIds);
-        wishlistForPoll = (wRestaurants ?? []).map((r) => ({ place_id: r.place_id, name: r.name, address: r.address }));
-      }
-
-      // Winner restaurant for stage 3
-      let winnerRestaurant: RestaurantCache | null = null;
-      if (dinner.winning_restaurant_place_id) {
-        const { data: wr } = await supabase
-          .from("restaurant_cache")
-          .select("*")
-          .eq("place_id", dinner.winning_restaurant_place_id)
-          .single();
-        winnerRestaurant = (wr as RestaurantCache) ?? null;
-      }
-
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-
-      // Build hosts display list (creator first, then cohosts)
-      const creatorName = (creatorProfile as any)?.name || (creatorProfile as any)?.email?.split("@")[0] || null;
-      const cohostList = (rawCohosts ?? []).map((c: any) => ({
-        userId: c.user_id as string,
-        name: (c.users?.name || c.users?.email?.split("@")[0] || "Member") as string,
-      }));
-      const hosts = [
-        ...(creatorName ? [{ userId: dinner.created_by as string, name: creatorName as string, email: (creatorProfile as any)?.email ?? null, avatarUrl: (creatorProfile as any)?.avatar_url ?? null }] : []),
-        ...((rawCohosts ?? []) as any[]).map((c: any) => ({ userId: c.user_id as string, name: (c.users?.name || c.users?.email?.split("@")[0] || "Member") as string, email: c.users?.email ?? null, avatarUrl: c.users?.avatar_url ?? null })),
-      ];
-
-      const planningComments = (rawComments ?? []).map((c: any) => ({
-        id: c.id,
-        user_id: c.user_id,
-        body: c.body,
-        created_at: c.created_at,
-        author_name: c.users?.name || c.users?.email?.split("@")[0] || "Member",
-      }));
-
-      // Members eligible to be added as cohosts (not already cohosts, not the creator)
-      const coHostUserIds = new Set(cohostList.map((c: { userId: string }) => c.userId));
-      const eligibleCohostMembers = (clubMembers ?? [])
-        .filter((m: any) => m.user_id !== dinner.created_by && !coHostUserIds.has(m.user_id))
-        .map((m: any) => ({
-          userId: m.user_id as string,
-          name: (m.users?.name || m.users?.email?.split("@")[0] || "Member") as string,
-        }));
-
+    const poll = planningStage === "date_voting" ? await loadNightPoll(supabase, dinner.id) : null;
+    // Picking a night without a night poll: only a dinner from before those existed. It skips to the end
+    if (poll || planningStage !== "date_voting") {
       return (
-        <main className="min-h-screen bg-surface">
-          <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
-          <div className="max-w-2xl mx-auto px-6 py-10">
-            <DinnerPlanningView
-              dinner={dinner}
-              availPoll={availPoll}
-              pollDates={(pollDates ?? []) as { id: string; proposed_date: string }[]}
-              availResponses={(availResponses ?? []) as any[]}
-              clubMembers={(clubMembers ?? []) as any[]}
-              memberCount={memberCount ?? 0}
-              mergedOptions={mergedOptions as any[]}
-              rawVotes={(rawVotes ?? []) as Vote[]}
-              rawRsvps={(rawRsvps ?? []) as (RSVP & { users: User })[]}
-              rawAttempts={(rawAttempts ?? []) as (ReservationAttempt & { users: User })[]}
-              winnerRestaurant={winnerRestaurant}
-              userId={user.id}
-              clubId={params.id}
-              dinnerId={params.dinnerId}
-              isCreator={isCreator}
-              isOriginalCreator={isOriginalCreator}
-              clubCity={(clubData as any)?.city ?? null}
-              wishlistForPoll={wishlistForPoll}
-              dietaryRestrictions={dietaryRestrictions}
-              appUrl={appUrl}
-              inviteUrl={await getShareUrl()}
-              hosts={hosts}
-              cohosts={cohostList}
-              eligibleCohostMembers={eligibleCohostMembers}
-              comments={planningComments}
-            />
-            {canCancel && (
-              <div className="flex justify-end mt-5">
-                <CancelDinnerButton dinnerId={params.dinnerId} clubId={params.id} />
-              </div>
-            )}
-          </div>
-        </main>
+        <PlanningDinner
+          supabase={supabase}
+          dinner={dinner}
+          poll={poll}
+          clubId={params.id}
+          userId={user.id}
+          isHost={isCreator}
+          canCancel={canCancel}
+          shareUrl={await getShareUrl()}
+        />
       );
     }
   }
@@ -331,7 +170,7 @@ export default async function DinnerPage(props: {
         .select("id, user_id, body, created_at, users ( name, email )")
         .eq("dinner_id", params.dinnerId)
         .order("created_at", { ascending: true }),
-      supabase.from("dinner_cohosts").select("user_id, users ( name, email, avatar_url )").eq("dinner_id", params.dinnerId),
+      supabase.from("dinner_cohosts").select("user_id, users!dinner_cohosts_user_id_fkey ( name, email, avatar_url )").eq("dinner_id", params.dinnerId),
       dinner.created_by
         ? supabase.from("users").select("name, email, avatar_url").eq("id", dinner.created_by).single()
         : Promise.resolve({ data: null }),
@@ -710,221 +549,13 @@ export default async function DinnerPage(props: {
     );
   }
 
-  // ── Default: poll view ───────────────────────────────────────
-  const [{ count: memberCount }, { data: rawOptions }, { data: rawVotes }, { data: memberProfiles }, { data: rawWishlist }, { data: clubData }, dietaryRestrictions] =
-    await Promise.all([
-      supabase
-        .from("club_members")
-        .select("*", { count: "exact", head: true })
-        .eq("club_id", params.id),
-      supabase
-        .from("poll_options")
-        .select("*")
-        .eq("dinner_id", params.dinnerId)
-        .is("removed_at", null),
-      supabase
-        .from("votes")
-        .select("*")
-        .eq("dinner_id", params.dinnerId),
-      supabase
-        .from("club_members")
-        .select("user_id, users ( name, email )")
-        .eq("club_id", params.id),
-      supabase
-        .from("club_wishlist")
-        .select("place_id")
-        .eq("club_id", params.id),
-      supabase
-        .from("clubs")
-        .select("city")
-        .eq("id", params.id)
-        .single(),
-      getClubDietaryNeeds(params.id),
-    ]);
-
-  // Vote status — who has/hasn't voted
-  const voterIds = new Set((rawVotes ?? []).map((v) => v.user_id));
-  const voteStatus = (memberProfiles ?? []).map((m: any) => ({
-    userId: m.user_id,
-    name: m.users?.name || m.users?.email?.split("@")[0] || "Member",
-    voted: voterIds.has(m.user_id),
-  }));
-
-  const opts = rawOptions ?? [];
-
-  // Wishlist items not already in the poll
-  const pollPlaceIds = new Set(opts.map((o) => o.place_id));
-  const wishlistPlaceIds = (rawWishlist ?? []).map((w) => w.place_id).filter((id) => !pollPlaceIds.has(id));
-  let wishlistForPoll: { place_id: string; name: string; address: string | null }[] = [];
-  if (wishlistPlaceIds.length > 0) {
-    const { data: wRestaurants } = await supabase
-      .from("restaurant_cache")
-      .select("place_id, name, address")
-      .in("place_id", wishlistPlaceIds);
-    wishlistForPoll = (wRestaurants ?? []).map((r) => ({ place_id: r.place_id, name: r.name, address: r.address }));
-  }
-
-  // Group votes by option_id
-  const votesByOption: Record<string, Vote[]> = {};
-  for (const v of rawVotes ?? []) {
-    if (!votesByOption[v.option_id]) votesByOption[v.option_id] = [];
-    votesByOption[v.option_id].push(v as Vote);
-  }
-
-  // Fetch restaurant_cache for all option place_ids
-  let restaurantMap: Record<string, RestaurantCache> = {};
-  if (opts.length > 0) {
-    const placeIds = opts.map((o) => o.place_id);
-    const { data: restaurants } = await supabase
-      .from("restaurant_cache")
-      .select("*")
-      .in("place_id", placeIds);
-
-    for (const r of restaurants ?? []) {
-      restaurantMap[r.place_id] = r as RestaurantCache;
-    }
-  }
-
-  const mergedOptions = opts
-    .filter((o) => restaurantMap[o.place_id])
-    .map((o) => ({
-      ...o,
-      votes: votesByOption[o.id] ?? [],
-      restaurant_cache: restaurantMap[o.place_id],
-    }));
-
-  const activeOptionCount = mergedOptions.length;
-  const pollState = getPollState(dinner, activeOptionCount);
-  const ranked = rankOptions(mergedOptions, memberCount ?? 0);
-  const myVote = getUserVote(mergedOptions, user.id);
-  const themeSummary = formatThemeSummary(dinner);
-  const showSuggest = canSuggest(dinner, isOwner, activeOptionCount);
-  const showRemove = canRemoveSuggestion(dinner, isOwner);
-
-
+  // Only an unfinished dinner from before nights were polled gets here, and none are left
   return (
-    <main className="min-h-screen bg-surface">
-      <Nav clubId={params.id} title={(membership.clubs as any)?.name} name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
-
-      <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-8">
-
-        {/* Header */}
-        <div>
-          <span className="inline-block text-xs font-semibold text-ink-muted uppercase tracking-wide bg-black/5 px-3 py-1 rounded-full mb-3">
-            {getPollStateLabel(pollState)}
-          </span>
-          <h2 className="font-sans text-3xl font-bold text-ink">Dinner poll</h2>
-          {themeSummary && (
-            <p className="text-ink-muted text-sm mt-2">{themeSummary}</p>
-          )}
-          {dinner.target_date && (
-            <p className="text-sm text-ink mt-2">🗓️ Aiming for {formatTargetDay(dinner.target_date, { weekday: "long", month: "long", day: "numeric" })}</p>
-          )}
-          {dinner.poll_closes_at && pollState === "voting_open" && (
-            <p className="text-xs text-ink-muted mt-1">Poll closes <LocalDate iso={dinner.poll_closes_at} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} /></p>
-          )}
-          {isOwner && (
-            <EditDinnerDetails
-              dinnerId={params.dinnerId}
-              initial={{
-                title: dinner.title ?? null,
-                targetDate: dinner.target_date ?? null,
-              }}
-              editUrl={`/clubs/${params.id}/dinners/${params.dinnerId}/edit`}
-            />
-          )}
-        </div>
-
-        {/* Dietary restrictions banner */}
-        {dietaryRestrictions.length > 0 && (
-          <div className="bg-snow border border-black/8 rounded-2xl px-4 py-3">
-            <p className="text-xs font-semibold text-ink mb-1">Group dietary needs</p>
-            <p className="text-sm text-ink">{dietaryRestrictions.join(" · ")}</p>
-          </div>
-        )}
-
-        {/* Owner controls */}
-        {isOwner && (
-          <OwnerControls dinnerId={params.dinnerId} clubId={params.id} pollState={pollState} />
-        )}
-
-        {/* Vote status */}
-        {pollState === "voting_open" && voteStatus.length > 0 && (
-          <div className="bg-white border border-black/8 rounded-2xl px-5 py-4">
-            <p className="text-xs font-bold text-ink-muted uppercase tracking-widest mb-3">
-              Voted · {voterIds.size}/{voteStatus.length}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {voteStatus.map((m) => (
-                <span
-                  key={m.userId}
-                  className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${
-                    m.voted
-                      ? "bg-yes/10 text-yes border-yes/20"
-                      : "bg-surface text-ink-muted border-black/10"
-                  }`}
-                >
-                  {m.voted ? "✓" : "○"} {m.name}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Options list */}
-        <section>
-          {ranked.length === 0 ? (
-            <div className="border-2 border-dashed border-slate/20 rounded-2xl p-10 text-center">
-              <p className="text-3xl mb-3">🍽️</p>
-              <p className="font-semibold text-ink mb-1">No suggestions yet</p>
-              <p className="text-ink-muted text-sm">
-                {showSuggest
-                  ? "Search below to add the first restaurant."
-                  : "Waiting for suggestions from the group."}
-              </p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {ranked.map((opt) => (
-                <PollOptionCard
-                  key={opt.id}
-                  option={opt}
-                  pollState={pollState}
-                  myVoteOptionId={myVote?.id ?? null}
-                  userId={user.id}
-                  isOwner={isOwner}
-                  dinnerId={params.dinnerId}
-                  showRemove={showRemove || (!dinner.voting_open && !dinner.winning_restaurant_place_id && opt.suggested_by === user.id)}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Suggest a restaurant */}
-        {showSuggest && (
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-sm text-ink-muted uppercase tracking-wide">
-                Suggest a restaurant
-              </h3>
-              <RefreshButton />
-            </div>
-            <SuggestRestaurant dinnerId={params.dinnerId} wishlist={wishlistForPoll} clubCity={(clubData as any)?.city ?? null} />
-          </section>
-        )}
-
-        {/* Share poll */}
-        <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
-          <div className="p-5">
-            <ShareActions
-              message={`Hey! Vote on where we eat for ${dinner.title ?? "our next dinner"} 🍽`}
-              url={await getShareUrl()}
-            />
-          </div>
-        </section>
-
-      </div>
-    </main>
+    <LinkProblem
+      emoji="🍽️"
+      title="This dinner can't be opened anymore."
+      message="It was started before dinners worked the way they do now. Plan a new one with your club."
+      action={{ href: `/clubs/${params.id}`, label: "Go to your club" }}
+    />
   );
 }
