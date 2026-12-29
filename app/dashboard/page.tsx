@@ -8,7 +8,7 @@ import NavUser from "@/components/NavUser";
 import InstallBanner from "@/components/InstallBanner";
 import AcceptInviteButton from "./AcceptInviteButton";
 import Link from "next/link";
-import { isSupportedCity } from "@/lib/editorial";
+import { newsCity } from "@/lib/news";
 import LocalDate from "@/components/LocalDate";
 
 const INVITE_ERRORS: Record<string, string> = {
@@ -39,7 +39,7 @@ export default async function DashboardPage(props: {
   const clubs = (memberships ?? []).map((m) => m.clubs as {
     id: string; name: string; emoji: string | null; city: string | null; frequency: string | null;
   });
-  const hasEditorialCity = isSupportedCity(profile?.city);
+  const hasEditorialCity = newsCity(profile?.city) !== null;
 
   const memberClubIds = new Set(clubs.map((c) => c.id));
 

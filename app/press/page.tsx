@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import NavUser from "@/components/NavUser";
 import EditorialFeed from "@/components/EditorialFeed";
-import { normalizeCityKey } from "@/lib/editorial";
+import { newsCity, newsCityName, newsCityNames } from "@/lib/news";
 
 export default async function PressPage() {
   const supabase = await createClient();
@@ -16,7 +16,7 @@ export default async function PressPage() {
     .eq("id", user.id)
     .single();
 
-  const city = normalizeCityKey(profile?.city);
+  const city = newsCity(profile?.city);
 
   return (
     <main className="min-h-screen bg-snow">
@@ -36,11 +36,12 @@ export default async function PressPage() {
             <p className="text-4xl mb-4">📰</p>
             <p className="font-semibold text-ink mb-2">Not available in your city yet</p>
             <p className="text-ink-muted text-sm">
-              Update your city in your profile to see local dining coverage.
+              We cover {newsCityNames()} so far. If you eat in one of them, set it as your city in your{" "}
+              <a href="/profile" className="underline underline-offset-2 text-ink">profile</a>.
             </p>
           </div>
         ) : (
-          <EditorialFeed city={city} />
+          <EditorialFeed city={city} cityName={newsCityName(city)} />
         )}
       </div>
     </main>

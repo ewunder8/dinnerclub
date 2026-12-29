@@ -1,9 +1,9 @@
-import { getEditorialArticles, normalizeCityKey } from "@/lib/editorial";
+import { getEditorialArticles } from "@/lib/editorial";
+import { newsCity } from "@/lib/news";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
-  const cityParam = req.nextUrl.searchParams.get("city") ?? "";
-  const city = normalizeCityKey(cityParam);
+  const city = newsCity(req.nextUrl.searchParams.get("city"));
 
   if (!city) {
     return NextResponse.json({ articles: [] });

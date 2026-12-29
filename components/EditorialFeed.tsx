@@ -11,10 +11,6 @@ const SOURCE_META: Record<
     label: "Eater",
     badgeClass: "bg-red-600 text-white",
   },
-  chicagomag: {
-    label: "Chicago Magazine",
-    badgeClass: "bg-slate text-white",
-  },
   blockclub: {
     label: "Block Club Eats",
     badgeClass: "bg-emerald-700 text-white",
@@ -56,20 +52,23 @@ function SkeletonCard() {
 
 const PAGE_SIZE = 10;
 
-export default function EditorialFeed({ city }: { city: string }) {
+export default function EditorialFeed({ city, cityName }: { city: string; cityName: string }) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [status, setStatus] = useState<"loading" | "done" | "error">("loading");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   useEffect(() => {
     fetch(`/api/editorial?city=${encodeURIComponent(city)}`)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`News failed: ${r.status}`);
+        return r.json();
+      })
       .then((data) => {
         setArticles(data.articles ?? []);
         setStatus("done");
       })
       .catch(() => setStatus("error"));
-  }, []);
+  }, [city]);
 
   const shown = articles.slice(0, visible);
   const hasMore = visible < articles.length;
@@ -79,7 +78,7 @@ export default function EditorialFeed({ city }: { city: string }) {
       <div className="flex items-baseline justify-between mb-4">
         <div>
           <h2 className="font-sans text-2xl font-bold text-ink">From the Press</h2>
-          <p className="text-ink-muted text-sm mt-0.5">Chicago dining, recently covered</p>
+          <p className="text-ink-muted text-sm mt-0.5">{cityName} dining, recently covered</p>
         </div>
       </div>
 
@@ -145,6 +144,8 @@ export default function EditorialFeed({ city }: { city: string }) {
                       <img
                         src={article.imageUrl}
                         alt=""
+                        loading="lazy"
+                        onError={(e) => { e.currentTarget.style.display = "none"; }}
                         className="w-20 h-20 object-cover rounded-xl shrink-0 bg-black/5"
                       />
                     )}
