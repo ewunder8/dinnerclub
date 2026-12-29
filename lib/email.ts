@@ -673,7 +673,7 @@ export async function sendDinnerCancelled({
         <tr><td style="background-color:#3a4460;border-radius:18px;padding:48px 40px;">
           <p style="margin:0 0 4px 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#c49a00;letter-spacing:2px;text-transform:uppercase;">Cancelled</p>
           <p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:28px;font-weight:700;color:#ffffff;line-height:1.2;">Dinner's off.</p>
-          <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;">The upcoming <strong style="color:#ffffff;">${esc(dinnerName)}</strong> dinner for <strong style="color:#ffffff;">${esc(clubName)}</strong> has been cancelled. Check the club for updates.</p>
+          <p style="margin:0 0 28px 0;font-family:Arial,sans-serif;font-size:15px;color:#94a3b8;line-height:1.6;"><strong style="color:#ffffff;">${esc(dinnerName)}</strong> for <strong style="color:#ffffff;">${esc(clubName)}</strong> has been cancelled. Check the club for updates.</p>
           <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding-bottom:36px;">
             <a href="${clubUrl}" style="display:inline-block;background-color:#c49a00;color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:700;text-decoration:none;padding:16px 40px;border-radius:14px;">View club →</a>
           </td></tr></table>
@@ -688,7 +688,7 @@ export async function sendDinnerCancelled({
   </table>
 </body>
 </html>`;
-  return send(to, `${dinnerName} dinner cancelled`, html);
+  return send(to, `Cancelled: ${dinnerName}`, html);
 }
 
 export async function sendInviteToClub({

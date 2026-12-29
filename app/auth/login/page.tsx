@@ -1,8 +1,9 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { needsConfirmation, resendErrorMessage, wasJustConfirmed } from "@/lib/email-confirmation";
 import { safeReturnPath } from "@/lib/return-path";
 
 function LoginForm() {
@@ -28,6 +29,42 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(
     urlError ? (ERROR_MESSAGES[urlError] ?? "Something went wrong. Please try again.") : null
   );
+
+  const [notice, setNotice] = useState<string | null>(null);
+  // The address that still needs confirming, once a login has failed because of it
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!wasJustConfirmed(window.location.hash)) return;
+    // Take the sign-in details out of the address bar
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    setError(null);
+    setNotice("Your email is confirmed. Log in to continue.");
+    setIsSignUp(false);
+    setShowEmail(true);
+  }, []);
+
+  // Same base URL as the other sign-in links: Supabase only accepts addresses on its
+  // allowlist, and quietly sends everyone else to the home page without their invite
+  const confirmationReturnUrl = () => {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
+    return `${appUrl}/auth/callback?next=${encodeURIComponent(next)}`;
+  };
+
+  const handleResend = async () => {
+    if (!unconfirmedEmail) return;
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: unconfirmedEmail,
+      options: { emailRedirectTo: confirmationReturnUrl() },
+    });
+    if (error) setError(resendErrorMessage(error));
+    else setNotice(`Sent to ${unconfirmedEmail}. Open the newest email, because older links won't work.`);
+    setLoading(false);
+  };
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -61,21 +98,23 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setNotice(null);
+    setUnconfirmedEmail(null);
 
     if (isSignUp) {
-      // Same base URL as the other sign-in links: Supabase only accepts addresses on its
-      // allowlist, and quietly sends everyone else to the home page without their invite
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${appUrl}/auth/callback?next=${encodeURIComponent(next)}` },
+        options: { emailRedirectTo: confirmationReturnUrl() },
       });
       if (error) setError(error.message);
       else router.push(`/auth/check-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(error.message);
+      if (needsConfirmation(error)) {
+        setError("Your email isn't confirmed yet. Open the link in the newest email from us.");
+        setUnconfirmedEmail(email);
+      } else if (error) setError(error.message);
       else router.push(next);
     }
 
@@ -198,7 +237,23 @@ function LoginForm() {
 
         {/* Feedback */}
         {error && (
-          <p className="text-red-500 text-sm text-center mt-4">{error}</p>
+          <p role="alert" className="text-red-500 text-sm text-center mt-4">{error}</p>
+        )}
+        {notice && (
+          <p role="status" className="text-ink text-sm text-center mt-4">{notice}</p>
+        )}
+        {unconfirmedEmail && !isSignUp && !forgotPassword && (
+          <p className="text-center text-ink-muted text-sm mt-2">
+            Can&apos;t find it?{" "}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={loading}
+              className="text-citrus-dark font-semibold disabled:opacity-50"
+            >
+              Send it again
+            </button>
+          </p>
         )}
 
         {/* Switch mode */}
