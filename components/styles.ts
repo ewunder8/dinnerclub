@@ -15,6 +15,10 @@ export const rowButton =
 export const textLink =
   "inline-flex items-center min-h-[44px] text-base font-semibold text-slate underline underline-offset-4 hover:text-slate-light transition-colors disabled:opacity-40";
 
+/** A link or button at the end of the navy bar, like "Edit" */
+export const barButton =
+  "inline-flex items-center min-h-[44px] px-3 rounded-full border border-white/30 text-[15px] font-bold hover:bg-white/10 transition-colors";
+
 export const sectionHeading = "font-body text-lg font-bold text-ink";
 
 export const field =

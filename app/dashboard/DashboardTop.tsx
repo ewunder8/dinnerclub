@@ -11,6 +11,7 @@ import { rowButton, sectionHeading } from "@/components/styles";
 import { clubColors } from "@/lib/club-colors";
 import type { DashboardCard, DashboardTask } from "@/lib/dashboard";
 import { acceptInvite } from "./actions";
+import { cn } from "@/lib/utils";
 
 const SHOWN_FIRST = 5;
 /** How much was waiting last time, so finishing the last thing can say so */
@@ -125,7 +126,7 @@ function InviteRow({ task, onJoined }: { task: DashboardTask; onJoined: () => vo
     <div className="py-2.5">
       <div className="flex items-center gap-3.5 min-h-[56px]">
         <TaskWords task={task} />
-        <button type="button" onClick={join} disabled={joining} aria-label={task.title} className={`${rowButton} min-h-[44px] bg-slate text-white hover:bg-slate-light transition-colors disabled:opacity-60`}>
+        <button type="button" onClick={join} disabled={joining} aria-label={task.title} className={cn(rowButton, "min-h-[44px] bg-slate text-white hover:bg-slate-light transition-colors disabled:opacity-60")}>
           {joining ? "Joining…" : task.action}
         </button>
       </div>

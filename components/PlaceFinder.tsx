@@ -11,13 +11,15 @@ export type PlaceTag = "Add" | "Added" | "Choose" | "On the list";
 type Props = {
   /** Shown until something is typed */
   wishlist: Place[];
+  /** Said above them, when they aren't all from the wishlist */
+  ideasFrom?: string;
   city: string | null;
   tagFor: (place: Place) => PlaceTag;
   onPick: (place: Place) => void;
 };
 
 /** Search for a restaurant, starting from the club's wishlist. Goes inside a tall <Sheet>. */
-export default function PlaceFinder({ wishlist, city, tagFor, onPick }: Props) {
+export default function PlaceFinder({ wishlist, ideasFrom = "From the club wishlist", city, tagFor, onPick }: Props) {
   const [query, setQuery] = useState("");
   const { results, error, searchedFor } = useRestaurantSearch(query, city);
 
@@ -26,7 +28,7 @@ export default function PlaceFinder({ wishlist, city, tagFor, onPick }: Props) {
   const places = typed ? results : wishlist;
 
   const status = () => {
-    if (!typed) return wishlist.length > 0 ? "From the club wishlist" : "Search by name or type of food.";
+    if (!typed) return wishlist.length > 0 ? ideasFrom : "Search by name or type of food.";
     if (typed.length < 3) return "Keep typing. It takes three letters.";
     if (!upToDate) return "Searching…";
     if (error) return null;

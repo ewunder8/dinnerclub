@@ -148,7 +148,27 @@ export function sendBooked(to: Recipient, { club, place, when, partySize, booked
         ? (partySize === 1 ? "1 person is coming" : `${partySize} people are coming`)
         : `Table for ${partySize}${bookedBy ? `, booked by ${bookedBy}` : ""}`,
     },
-    button: { label: "See the dinner", url },
+    button: { label: "Add to my calendar", url: `${url}?calendar=1` },
+    why: inClub(club),
+    stopUrl: to.stopUrl,
+  }));
+}
+
+/** The night, time or place moved after it was set. Goes to whoever gets "Booked" */
+export function sendChanged(to: Recipient, { club, place, when, before, changedBy, partySize, url }: {
+  club: EmailClub; place: Place | null; when: When | null; before: { when: When | null; placeName: string | null };
+  changedBy: string | null; partySize: number | null; url: string;
+}) {
+  const oldNight = before.when && before.when.long !== when?.long ? ` ${before.when.long}` : "";
+  const oldPlace = before.placeName && before.placeName !== place?.name ? ` at ${before.placeName}` : "";
+  return send(to.email, layOut({
+    subject: `Changed: ${[place?.name ?? club.name, when?.short].filter(Boolean).join(", ")}`,
+    heading: "The plan has changed.",
+    say: [changedBy && `${changedBy} moved it.`, (oldNight || oldPlace) && `It was${oldNight}${oldPlace}.`].filter(Boolean).join(" "),
+    card: { club, when: when?.long, ...(place && at(place)), extra: partySize && !club.oneOff ? `Table for ${partySize}` : null },
+    // A night without a time isn't ready for a calendar
+    button: when?.time ? { label: "Add to my calendar", url: `${url}?calendar=1` } : { label: "See the dinner", url },
+    also: [{ label: "I can't make it", url: `${url}?answer=no` }],
     why: inClub(club),
     stopUrl: to.stopUrl,
   }));
@@ -162,7 +182,7 @@ export function sendReminder(to: Recipient, { club, place, when, partySize, dire
     heading: "See you tomorrow.",
     card: { club, when: when.long, ...at(place), extra: partySize && !club.oneOff ? `Table for ${partySize}` : null },
     button: { label: "Get directions", url: directionsUrl },
-    also: { label: "See the dinner", url },
+    also: [{ label: "See the dinner", url }, { label: "I can't make it", url: `${url}?answer=no` }],
     why: inClub(club),
     stopUrl: to.stopUrl,
   }));
@@ -174,9 +194,9 @@ export function sendRatingPrompt(to: Recipient, { club, place, when, url }: {
   return send(to.email, layOut({
     subject: `How was ${place.name}?`,
     heading: `How was ${place.name}?`,
-    say: "It takes a minute, and helps pick the next one. You have 7 days.",
+    say: "Tap a number, then save it. You have 7 days.",
     card: { club, when: when?.long, ...at(place) },
-    button: { label: "Rate it", url },
+    scores: { links: [1, 2, 3, 4, 5].map((n) => ({ label: String(n), url: `${url}?stars=${n}` })), low: "Not for us", high: "One of the best" },
     why: inClub(club),
     stopUrl: to.stopUrl,
   }));

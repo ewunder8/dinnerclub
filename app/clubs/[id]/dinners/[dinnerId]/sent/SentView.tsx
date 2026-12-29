@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import BottomBar from "@/components/BottomBar";
+import CohostSheet from "@/components/dinner/CohostSheet";
 import ClubCard, { CardFaces, CardNight } from "@/components/ClubCard";
 import Sheet from "@/components/Sheet";
 import TopBar from "@/components/TopBar";
@@ -56,8 +57,7 @@ export default function SentView({ dinnerId, dinnerPath, club, hostName, nights,
     if (await save(() => saveDinnerExtras({ dinnerId, plusOnes: !plusOnes }))) setPlusOnes(!plusOnes);
   };
 
-  const toggleCohost = async (id: string) => {
-    const isCohost = cohostIds.includes(id);
+  const toggleCohost = async (id: string, isCohost: boolean) => {
     if (await save(() => (isCohost ? removeCohost : addCohost)({ dinnerId, userId: id }))) {
       setCohostIds(isCohost ? cohostIds.filter((other) => other !== id) : [...cohostIds, id]);
     }
@@ -117,16 +117,7 @@ export default function SentView({ dinnerId, dinnerPath, club, hostName, nights,
       </div>
 
       {sheet === "cohost" && (
-        <Sheet title="Add a cohost" onClose={() => setSheet(null)} footer={<button type="button" onClick={() => setSheet(null)} className={mainButton}>Done</button>}>
-          <p className="text-ink-muted">Cohosts can lock the night and pick the winner, like you.</p>
-          <div className="flex flex-wrap gap-2">
-            {others.map((person) => (
-              <button key={person.id} type="button" onClick={() => toggleCohost(person.id)} disabled={busy} aria-pressed={cohostIds.includes(person.id)} className={chip(cohostIds.includes(person.id))}>
-                {person.name}
-              </button>
-            ))}
-          </div>
-        </Sheet>
+        <CohostSheet people={others} cohostIds={cohostIds} busy={busy} onToggle={toggleCohost} onClose={() => setSheet(null)} />
       )}
 
       {sheet === "name" && (

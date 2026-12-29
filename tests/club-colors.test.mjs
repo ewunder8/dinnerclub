@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLUB_COLORS, clubColors } from "../lib/club-colors.ts";
+import { CANCELLED, CLUB_COLORS, clubColors } from "../lib/club-colors.ts";
 
 const channel = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const luminance = (hex) => {
@@ -24,4 +24,9 @@ test("all club card text is easy to read", () => {
   for (const c of Object.values(CLUB_COLORS))
     for (const [a, b] of [[c.text, c.card], [c.smallText, c.card], [c.faceText, c.face]])
       assert.ok(contrast(a, b) >= 4.5, `${c.name} ${a} on ${b}`);
+});
+
+test("a cancelled dinner's card is grey, and isn't a color a club can pick", () => {
+  assert.equal(clubColors(CANCELLED).card, "#e3e5ec");
+  assert.ok(!Object.hasOwn(CLUB_COLORS, CANCELLED));
 });

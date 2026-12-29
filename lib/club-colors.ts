@@ -55,8 +55,20 @@ export const CLUB_COLORS: Record<ClubColor, ClubColorSet> = {
 
 export const DEFAULT_CLUB_COLOR: ClubColor = "gold";
 
+/** The grey card of a dinner that isn't happening. Not a color a club can pick */
+export const CANCELLED = "cancelled";
+
+const CANCELLED_COLORS: ClubColorSet = {
+  name: "Grey",
+  card: "#e3e5ec", fold: "#a9aec0", circle: "#ffffff",
+  text: "#1a1f30", smallText: "#4a5270",
+  face: "#2b3245", faceText: "#ffffff",
+  seal: "#4a5270", sealText: "#ffffff",
+};
+
 /** A club's colors. Anything unknown shows as gold, never as a blank card. */
 export function clubColors(color: string | null | undefined): ClubColorSet {
+  if (color === CANCELLED) return CANCELLED_COLORS;
   return color && Object.hasOwn(CLUB_COLORS, color)
     ? CLUB_COLORS[color as ClubColor]
     : CLUB_COLORS[DEFAULT_CLUB_COLOR];

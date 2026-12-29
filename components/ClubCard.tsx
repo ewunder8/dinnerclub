@@ -73,7 +73,7 @@ export function CardNight({ color, label = "Dinner on", when, where }: {
   return (
     <div className="border-t-2 border-dotted pt-4 flex flex-col gap-1" style={{ borderColor: c.smallText }}>
       <p className="text-sm" style={{ color: c.smallText }}>{label}</p>
-      <p className="font-sans font-extrabold text-[21px] leading-tight [overflow-wrap:anywhere]">{when}</p>
+      <p className="font-sans font-extrabold text-[21px] leading-tight [overflow-wrap:anywhere]">{when.replace(/ (\d+)$/, "\u00a0$1")}</p>
       {where && <p className="font-semibold mt-0.5 [overflow-wrap:anywhere]">{where}</p>}
     </div>
   );

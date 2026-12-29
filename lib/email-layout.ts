@@ -1,4 +1,4 @@
-import { clubColors } from "@/lib/club-colors";
+import { CANCELLED, clubColors } from "@/lib/club-colors";
 
 // One layout for every email: white, with the club's card inside, one button, and why you got it.
 // Tables and inline styles, because many email programs ignore anything else.
@@ -24,15 +24,17 @@ type Parts = {
     extra?: string | null;
     rows?: string[];
   };
-  button: Link;
-  also?: Link;
+  /** Left out when there are scores to tap instead */
+  button?: Link;
+  also?: Link[];
+  /** Five numbers in a row, with what the first and last mean */
+  scores?: { links: Link[]; low: string; high: string };
   why: string;
   /** Left out for emails that can't be turned off */
   stopUrl?: string;
 };
 
 const INK = "#1a1f30", MUTED = "#4a5270", NAVY = "#2b3245", LINE = "#e3e5ec";
-const OFF = { card: LINE, text: INK, smallText: MUTED, face: NAVY, faceText: "#ffffff" };
 const FONT = "font-family:Arial,Helvetica,sans-serif;";
 
 // Escape everything that goes into the HTML.
@@ -46,9 +48,9 @@ function esc(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export function layOut({ subject, heading, say, card, button, also, why, stopUrl }: Parts): Email {
+export function layOut({ subject, heading, say, card, button, also = [], scores, why, stopUrl }: Parts): Email {
   const { club, when, where, address, extra, rows = [] } = card;
-  const c = card.off ? OFF : clubColors(club.oneOff ? "gold" : club.color);
+  const c = clubColors(card.off ? CANCELLED : club.oneOff ? "gold" : club.color);
   const title = [club.emoji, club.name].filter(Boolean).join(" ");
   const p = (text: string, style: string) => `<p style="margin:0;${FONT}overflow-wrap:anywhere;${style}">${esc(text)}</p>`;
   const small = `font-size:15px;line-height:1.4;color:${c.smallText};`;
@@ -64,6 +66,11 @@ export function layOut({ subject, heading, say, card, button, also, why, stopUrl
   ].filter(Boolean);
 
   const row = (content: string, space = 18) => `<tr><td style="padding:0 0 ${space}px;">${content}</td></tr>`;
+  const scoreRow = scores && row(
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="table-layout:fixed;"><tr>${scores.links
+      .map(({ label, url }) => `<td style="padding:0 3px;"><a href="${esc(url)}" style="display:block;border:2px solid ${NAVY};border-radius:12px;padding:15px 0;${FONT}font-size:20px;line-height:22px;font-weight:700;color:${NAVY};text-align:center;text-decoration:none;">${esc(label)}</a></td>`)
+      .join("")}</tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:8px 3px 0;${FONT}font-size:14px;color:${MUTED};">${esc(scores.low)}</td><td align="right" style="padding:8px 3px 0;${FONT}font-size:14px;color:${MUTED};">${esc(scores.high)}</td></tr></table>`
+  );
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,8 +90,9 @@ ${cardParts.length > 0 ? `<div style="border-top:2px dotted ${c.smallText};margi
 ${cardParts.map((part) => `<div style="padding-top:12px;">${part}</div>`).join("\n")}
 </td></tr>
 <tr><td style="font-size:0;line-height:0;height:18px;">&nbsp;</td></tr>
-${row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${NAVY}" style="background-color:${NAVY};border-radius:12px;"><a href="${esc(button.url)}" style="display:block;padding:15px 20px;${FONT}font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none;overflow-wrap:anywhere;">${esc(button.label)}</a></td></tr></table>`)}
-${also ? row(`<p style="margin:0;text-align:center;"><a href="${esc(also.url)}" style="${FONT}font-size:16px;line-height:32px;color:${NAVY};">${esc(also.label)}</a></p>`) : ""}
+${scores ? scoreRow : ""}
+${button ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${NAVY}" style="background-color:${NAVY};border-radius:12px;"><a href="${esc(button.url)}" style="display:block;padding:15px 20px;${FONT}font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none;overflow-wrap:anywhere;">${esc(button.label)}</a></td></tr></table>`) : ""}
+${also.map((link) => row(`<p style="margin:0;text-align:center;"><a href="${esc(link.url)}" style="${FONT}font-size:16px;line-height:32px;color:${NAVY};">${esc(link.label)}</a></p>`, 8)).join("")}
 <tr><td style="border-top:1px solid ${LINE};padding-top:14px;${FONT}font-size:14px;line-height:1.5;color:${MUTED};overflow-wrap:anywhere;">${esc(why)}${stopUrl ? ` <a href="${esc(stopUrl)}" style="color:${NAVY};">Stop these emails</a>` : ""}<br>dinnerclub</td></tr>
 </table>
 </td></tr></table>
@@ -95,8 +103,9 @@ ${also ? row(`<p style="margin:0;text-align:center;"><a href="${esc(also.url)}" 
     heading,
     say,
     [title, when && `Dinner on ${when}`, where && `At ${where}${address ? `, ${address}` : ""}`, extra, ...rows.map((r) => `- ${r}`)].filter(Boolean).join("\n"),
-    `${button.label}: ${button.url}`,
-    also && `${also.label}: ${also.url}`,
+    scores && scores.links.map(({ label, url }, i) => `${label}${i === 0 ? `, ${scores.low}` : i === scores.links.length - 1 ? `, ${scores.high}` : ""}: ${url}`).join("\n"),
+    button && `${button.label}: ${button.url}`,
+    ...also.map((link) => `${link.label}: ${link.url}`),
     why,
     stopUrl && `Stop these emails: ${stopUrl}`,
   ].filter(Boolean).join("\n\n");

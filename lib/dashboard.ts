@@ -2,10 +2,11 @@
 // you, and what each dinner and club says about itself. It only takes data and
 // returns words, so tests/dashboard.test.mjs can cover it.
 // The data comes from lib/dashboard-data.ts.
+import { daysUntilDinner, dinnerTime, formatDinnerDay } from "@/lib/dinner-stage";
 import { formatNight as nightWords, listWith } from "@/lib/nights";
 import {
   DEFAULT_TIME_ZONE, calendarDaysUntil, dateOnlyToTimestamp, daysUntilTargetDay,
-  formatInZone, formatTargetDay, resolveTimeZone,
+  formatInZone, resolveTimeZone,
 } from "@/lib/timezone";
 
 /** Hosts are asked to finish up a dinner for this many days after it */
@@ -109,18 +110,9 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
 
   // ── Dates ──
   const isBooked = (d: DashboardDinner) => d.status === "confirmed" && !!d.reservationAt;
-  /** The dinner's exact time, when it has one. Club nights without a table are only a day */
-  const momentOf = (d: DashboardDinner) => (isBooked(d) ? d.reservationAt : d.clubId ? null : d.targetDate);
-  const nightOf = (d: DashboardDinner) => momentOf(d) ?? d.targetDate;
-  const daysUntil = (d: DashboardDinner): number | null => {
-    const moment = momentOf(d);
-    if (moment) return calendarDaysUntil(moment, resolveTimeZone(d.timezone), now);
-    return d.targetDate ? daysUntilTargetDay(d.targetDate, d.timezone, now) : null;
-  };
-  const formatNight = (d: DashboardDinner, options: Intl.DateTimeFormatOptions) => {
-    const moment = momentOf(d);
-    return moment ? formatInZone(moment, d.timezone, options) : formatTargetDay(d.targetDate!, options);
-  };
+  const nightOf = (d: DashboardDinner) => dinnerTime(d) ?? d.targetDate;
+  const daysUntil = (d: DashboardDinner) => daysUntilDinner(d, now);
+  const formatNight = (d: DashboardDinner, options: Intl.DateTimeFormatOptions) => formatDinnerDay(d, options) ?? "";
   const timeOf = (iso: string, zone: string | null) => formatInZone(iso, zone, { hour: "numeric", minute: "2-digit" });
   const shortNight = (d: DashboardDinner) => formatNight(d, { weekday: "short", month: "short", day: "numeric" });
   const longNight = { weekday: "long", month: "short", day: "numeric" } as const;
@@ -169,7 +161,7 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
     }
     if (next?.dinner) {
       const d = next.dinner;
-      const moment = momentOf(d);
+      const moment = dinnerTime(d);
       return {
         id: d.id,
         card: {
@@ -285,7 +277,7 @@ export function buildDashboard({ now, clubs, dinners, seats, invites }: {
     if (isPicking(d)) {
       return `Picking a night. ${d.stillToAnswer === 0 ? "Everyone has answered" : `${people(d.stillToAnswer)} still to answer`}.`;
     }
-    const moment = momentOf(d);
+    const moment = dinnerTime(d);
     const night = nightOf(d) ? `${shortNight(d)}${moment ? `, ${timeOf(moment, d.timezone)}` : ""}. ` : "";
     if (answerOf(d) === "not_going") return `${nightOf(d) ? `${shortNight(d)}. ` : ""}You can't make it.`;
     if (!d.clubId) return `${night}${d.status === "confirmed" ? "The guest list is set." : "RSVPs are open."}`;

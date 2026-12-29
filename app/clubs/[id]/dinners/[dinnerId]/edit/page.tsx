@@ -1,88 +1,56 @@
-import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import NavUser from "@/components/NavUser";
-import EditDinnerDetails from "../EditDinnerDetails";
+import EditDinner from "@/components/dinner/EditDinner";
+import { loadWishlist } from "@/lib/club-wishlist";
+import { loadEditDinner } from "@/lib/dinner-page";
+import { memberName } from "@/lib/member-name";
+import { loginPath } from "@/lib/return-path";
+import { createClient } from "@/lib/supabase/server";
 
-export default async function EditClubDinnerPage(props: {
-  params: Promise<{ id: string; dinnerId: string }>;
-}) {
-  const params = await props.params;
+export const metadata = { title: "Edit this dinner | dinnerclub" };
+
+export default async function EditClubDinnerPage(props: { params: Promise<{ id: string; dinnerId: string }> }) {
+  const { id: clubId, dinnerId } = await props.params;
+  const path = `/clubs/${clubId}/dinners/${dinnerId}`;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
+  if (!user) redirect(loginPath(`${path}/edit`));
 
-  const [{ data: membership }, { data: profile }] = await Promise.all([
-    supabase.from("club_members").select("role, clubs ( name )").eq("club_id", params.id).eq("user_id", user.id).single(),
-    supabase.from("users").select("name, avatar_url").eq("id", user.id).single(),
+  const [{ data: dinner }, { data: club }, { data: cohosts }, { data: rsvps }, { data: options }, wishlist] = await Promise.all([
+    supabase.from("dinners").select("*").eq("id", dinnerId).eq("club_id", clubId).maybeSingle(),
+    supabase.from("clubs").select("city, club_members ( user_id, role, users ( name, email ) )").eq("id", clubId).maybeSingle(),
+    supabase.from("dinner_cohosts").select("user_id").eq("dinner_id", dinnerId),
+    supabase.from("rsvps").select("user_id").eq("dinner_id", dinnerId),
+    supabase.from("poll_options").select("place_id").eq("dinner_id", dinnerId).is("removed_at", null),
+    loadWishlist(supabase, clubId),
   ]);
+  const me = club?.club_members.find((member) => member.user_id === user.id);
+  if (!dinner || !club || !me) notFound();
 
-  if (!membership) notFound();
+  const isCreator = dinner.created_by === user.id;
+  const isHost = isCreator || !!cohosts?.some((cohost) => cohost.user_id === user.id);
+  const canCancel = isCreator || me.role === "owner";
+  if ((!isHost && !canCancel) || dinner.status === "cancelled" || dinner.status === "completed") redirect(path);
 
-  const { data: dinner } = await supabase
-    .from("dinners")
-    .select("*")
-    .eq("id", params.dinnerId)
-    .eq("club_id", params.id)
-    .single();
+  const placeIds = [...new Set([dinner.winning_restaurant_place_id, ...(options ?? []).map((o) => o.place_id)].filter((id) => id !== null))];
+  const { data: places } = placeIds.length
+    ? await supabase.from("restaurant_cache").select("place_id, name, address, types").in("place_id", placeIds)
+    : { data: [] };
+  const place = places?.find((p) => p.place_id === dinner.winning_restaurant_place_id) ?? null;
+  const suggested = (places ?? []).filter((p) => p !== place);
 
-  if (!dinner) notFound();
-
-  // Only creator or cohost can edit
-  const isOriginalCreator = dinner.created_by === user.id;
-  const { data: cohostRow } = await supabase
-    .from("dinner_cohosts")
-    .select("id")
-    .eq("dinner_id", params.dinnerId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!isOriginalCreator && !cohostRow) redirect(`/clubs/${params.id}/dinners/${params.dinnerId}`);
-
-  // Cohosts and eligible members (only original creator can manage cohosts)
-  const [{ data: rawCohosts }, { data: clubMembers }] = await Promise.all([
-    supabase.from("dinner_cohosts").select("user_id, users!dinner_cohosts_user_id_fkey ( name, email )").eq("dinner_id", params.dinnerId),
-    isOriginalCreator
-      ? supabase.from("club_members").select("user_id, users ( name, email )").eq("club_id", params.id)
-      : Promise.resolve({ data: [] }),
-  ]);
-
-  const cohostUserIds = new Set((rawCohosts ?? []).map((c: any) => c.user_id));
-  const cohosts = (rawCohosts ?? []).map((c: any) => ({
-    userId: c.user_id,
-    name: c.users?.name || c.users?.email?.split("@")[0] || "Member",
-  }));
-  const eligibleCohostMembers = (clubMembers ?? [])
-    .filter((m: any) => m.user_id !== user.id && !cohostUserIds.has(m.user_id))
-    .map((m: any) => ({
-      userId: m.user_id,
-      name: m.users?.name || m.users?.email?.split("@")[0] || "Member",
-    }));
-
-  const backUrl = `/clubs/${params.id}/dinners/${params.dinnerId}`;
-  const clubName = (membership.clubs as any)?.name ?? "Club";
+  const people = club.club_members.map((member) => ({ id: member.user_id, name: memberName(member.users) }));
+  const decided = dinner.planning_stage === "winner" || dinner.status === "confirmed";
 
   return (
-    <main className="min-h-screen bg-surface">
-      <nav className="bg-slate px-4 py-4 flex items-center gap-3">
-        <Link href={backUrl} className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none shrink-0">←</Link>
-        <h1 className="flex-1 min-w-0 font-sans text-base font-bold text-white text-center leading-tight [overflow-wrap:anywhere]">{clubName}</h1>
-        <div className="flex justify-end shrink-0">
-          <NavUser name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
-        </div>
-      </nav>
-      <div className="max-w-2xl mx-auto px-6 py-8">
-        <h2 className="font-sans text-xl font-bold text-ink mb-6">Edit dinner</h2>
-        <EditDinnerDetails
-          dinnerId={params.dinnerId}
-          initial={{ title: dinner.title ?? null, targetDate: dinner.target_date ?? null }}
-          cohosts={isOriginalCreator ? cohosts : undefined}
-          eligibleCohostMembers={isOriginalCreator ? eligibleCohostMembers : undefined}
-          initialPlusOnesEnabled={(dinner as any).plus_ones_enabled ?? false}
-          initialPlusOnesMax={(dinner as any).plus_ones_max ?? null}
-          standalone
-          backUrl={backUrl}
-        />
-      </div>
-    </main>
+    <EditDinner
+      {...await loadEditDinner(dinner, { userId: user.id, people, rsvps: rsvps ?? [], place })}
+      path={path}
+      isHost={isHost}
+      canCancel={canCancel}
+      moves={{ night: dinner.planning_stage !== "date_voting" || dinner.status === "confirmed", place: decided }}
+      ideas={[...suggested, ...wishlist.filter((saved) => !placeIds.includes(saved.place_id))]}
+      city={club.city}
+      cohosts={isCreator ? { people: people.filter(({ id }) => id !== user.id), ids: (cohosts ?? []).map((cohost) => cohost.user_id) } : null}
+    />
   );
 }

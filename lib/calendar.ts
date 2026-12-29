@@ -1,131 +1,79 @@
-// ============================================================
-// Calendar File Generator
-// Generates .ics files for Add to Calendar functionality.
-// Works with Apple Calendar, Google Calendar, Outlook — everything.
-// ============================================================
+// Putting a dinner in someone's own calendar: a file for Apple and most others, links for Google and Outlook.
 
-interface CalendarEvent {
-  title: string;
-  startTime: Date;
-  endTime?: Date; // defaults to 2 hours after startTime
-  location?: string;
-  description?: string;
-  url?: string;
+export type CalendarEvent = { id: string; title: string; start: Date; end: Date; location: string; details: string; url: string };
+
+const HOURS = 2;
+
+export function dinnerEvent({ dinnerId, who, place, at, confirmation, url }: {
+  dinnerId: string;
+  /** The club, or a one-off's name */
+  who: string;
+  place: { name: string; address: string | null; phone: string | null } | null;
+  /** The exact moment */
+  at: string;
+  confirmation: string | null;
+  url: string;
+}): CalendarEvent {
+  const start = new Date(at);
+  return {
+    id: dinnerId,
+    title: place ? `${who} at ${place.name}` : who,
+    start,
+    end: new Date(start.getTime() + HOURS * 60 * 60 * 1000),
+    location: [place?.name, place?.address].filter(Boolean).join(", "),
+    details: [place?.phone, confirmation && `Confirmation: ${confirmation}`, url].filter(Boolean).join("\n"),
+    url,
+  };
 }
 
-// Generate a .ics file string
-export function generateICSFile(event: CalendarEvent): string {
-  const end = event.endTime || new Date(event.startTime.getTime() + 2 * 60 * 60 * 1000);
+/** "20270109T013000Z" */
+const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
+const escapeText = (text: string) => text.replace(/[,;\\]/g, "\\$&").replace(/\r?\n/g, "\\n");
 
-  const lines = [
+export function calendarFile({ id, title, start, end, location, details, url }: CalendarEvent): string {
+  return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//dinnerclub//dinnerclub//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${generateUID()}`,
-    `DTSTART:${formatICSDate(event.startTime)}`,
-    `DTEND:${formatICSDate(end)}`,
-    `SUMMARY:${escapeICS(event.title)}`,
-    event.location ? `LOCATION:${escapeICS(event.location)}` : null,
-    event.description ? `DESCRIPTION:${escapeICS(event.description)}` : null,
-    event.url ? `URL:${event.url}` : null,
-    `DTSTAMP:${formatICSDate(new Date())}`,
+    // Always the same for a dinner, so adding it again updates it
+    `UID:${id}@dinnerclub.app`,
+    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(end)}`,
+    `SUMMARY:${escapeText(title)}`,
+    ...(location ? [`LOCATION:${escapeText(location)}`] : []),
+    `DESCRIPTION:${escapeText(details)}`,
+    `URL:${url}`,
     "END:VEVENT",
     "END:VCALENDAR",
-  ]
-    .filter(Boolean)
-    .join("\r\n");
-
-  return lines;
+    "",
+  ].join("\r\n");
 }
 
-// Trigger a .ics file download in the browser
-export function downloadICSFile(event: CalendarEvent): void {
-  const icsContent = generateICSFile(event);
-  const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-
+/** Hands the file to the browser, which opens the calendar app or downloads it */
+export function openCalendarFile(event: CalendarEvent): void {
+  const url = URL.createObjectURL(new Blob([calendarFile(event)], { type: "text/calendar;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${sanitizeFilename(event.title)}.ics`;
-  document.body.appendChild(link);
+  link.download = `${event.title.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.ics`;
+  document.body.append(link);
   link.click();
-  document.body.removeChild(link);
+  link.remove();
   URL.revokeObjectURL(url);
 }
 
-// Google Calendar URL — opens in browser pre-filled
-export function generateGoogleCalendarURL(event: CalendarEvent): string {
-  const end = event.endTime || new Date(event.startTime.getTime() + 2 * 60 * 60 * 1000);
+export function googleCalendarUrl({ title, start, end, location, details }: CalendarEvent): string {
+  const params = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${stamp(start)}/${stamp(end)}`, location, details });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
 
+export function outlookCalendarUrl({ title, start, end, location, details }: CalendarEvent): string {
   const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: event.title,
-    dates: `${formatGoogleDate(event.startTime)}/${formatGoogleDate(end)}`,
-    ...(event.location && { location: event.location }),
-    ...(event.description && { details: event.description }),
+    path: "/calendar/action/compose", rru: "addevent", subject: title,
+    startdt: start.toISOString(), enddt: end.toISOString(), location, body: details,
   });
-
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-// Build a dinner calendar event from dinnerclub data
-export function buildDinnerCalendarEvent({
-  clubName,
-  restaurantName,
-  restaurantAddress,
-  restaurantPhone,
-  reservationDatetime,
-  confirmationNumber,
-  appUrl,
-}: {
-  clubName: string;
-  restaurantName: string;
-  restaurantAddress?: string;
-  restaurantPhone?: string;
-  reservationDatetime: Date;
-  confirmationNumber?: string;
-  appUrl?: string;
-}): CalendarEvent {
-  const descriptionLines = [
-    `${clubName} dinner at ${restaurantName}`,
-    restaurantPhone ? `📞 ${restaurantPhone}` : null,
-    confirmationNumber ? `Confirmation: ${confirmationNumber}` : null,
-    appUrl ? `View on dinnerclub: ${appUrl}` : null,
-  ].filter(Boolean);
-
-  return {
-    title: `${clubName} — ${restaurantName} 🍽`,
-    startTime: reservationDatetime,
-    location: restaurantAddress,
-    description: descriptionLines.join("\n"),
-    url: appUrl,
-  };
-}
-
-// ---- Helpers ----
-
-function formatICSDate(date: Date): string {
-  return date
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .replace(/\.\d{3}/, "");
-}
-
-function formatGoogleDate(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z/, "Z");
-}
-
-function escapeICS(str: string): string {
-  return str.replace(/[,;\\]/g, "\\$&").replace(/\n/g, "\\n");
-}
-
-function generateUID(): string {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}@dinnerclub.app`;
-}
-
-function sanitizeFilename(name: string): string {
-  return name.replace(/[^a-z0-9]/gi, "-").toLowerCase();
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${params}`;
 }

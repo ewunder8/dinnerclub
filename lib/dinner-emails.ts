@@ -1,5 +1,5 @@
 import {
-  dayWhen, momentWhen, sendBooked, sendCancelled, sendNewDinner, sendNightSet, sendPlacePicked, sendRatingPrompt, sendReminder,
+  dayWhen, momentWhen, type When, sendBooked, sendCancelled, sendChanged, sendNewDinner, sendNightSet, sendPlacePicked, sendRatingPrompt, sendReminder,
 } from "@/lib/email";
 import { clubRecipients, emailEach, guestRecipients } from "@/lib/email-recipients";
 import { loadNightPoll } from "@/lib/dinner-nights";
@@ -98,6 +98,35 @@ export async function emailBooked(dinnerId: string) {
   ]);
   const partySize = (going ?? []).reduce((sum, r) => sum + 1 + (r.plus_ones ?? 0), 0);
   await emailEach(people, (to) => sendBooked(to, { club, place, when, partySize, bookedBy: null, url }));
+}
+
+/** What a dinner said before it was changed. Read it before saving */
+export type Before = { when: When | null; placeName: string | null };
+
+export async function dinnerBefore(dinnerId: string): Promise<Before> {
+  const { when, place } = await loadDinner(dinnerId);
+  return { when, placeName: place?.name ?? null };
+}
+
+/** Everyone who hears about a change: not people who said No, or whoever is making it */
+async function changeRecipients({ admin, dinner, clubId, notComing }: Awaited<ReturnType<typeof loadDinner>>, changedById: string) {
+  return clubId
+    ? clubRecipients(admin, clubId, "reservation_confirmed", [...notComing, changedById])
+    : guestRecipients(admin, dinner.id, "reservation_confirmed", ["going", "maybe"], [changedById]);
+}
+
+/** For "5 people will get an email about the change." */
+export async function countChangeEmails(dinnerId: string, changedById: string): Promise<number> {
+  return (await changeRecipients(await loadDinner(dinnerId), changedById)).length;
+}
+
+export async function emailChanged(dinnerId: string, before: Before, changedById: string) {
+  const loaded = await loadDinner(dinnerId);
+  const { admin, dinner, club, place, when, url } = loaded;
+  // Something was saved, but it reads the same
+  if (when?.long === before.when?.long && (place?.name ?? null) === before.placeName) return;
+  const [people, changedBy] = await Promise.all([changeRecipients(loaded, changedById), nameOf(admin, changedById)]);
+  await emailEach(people, (to) => sendChanged(to, { club, place, when, before, changedBy, partySize: dinner.party_size, url }));
 }
 
 /** The day before. Returns how many went out, for the daily job's log */

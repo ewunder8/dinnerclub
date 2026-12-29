@@ -5,12 +5,16 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MAX_NIGHTS, addDays, formatNight, weekendNights } from "@/lib/nights";
 import { dateOnlyToTimestamp, formatTargetDay } from "@/lib/timezone";
 import { sectionHeading, textLink } from "./styles";
+import { cn } from "@/lib/utils";
 
 type Props = {
   /** "YYYY-MM-DD", in order */
   nights: string[];
   onChange: (nights: string[]) => void;
   today: string;
+  /** With 1, tapping another night moves there */
+  max?: number;
+  title?: string;
 };
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -24,13 +28,13 @@ const shiftMonth = (month: string, by: number) => {
 const say = (day: string, options: Intl.DateTimeFormatOptions) => formatTargetDay(dateOnlyToTimestamp(day), options);
 
 /** The next few Fridays and Saturdays, with the whole calendar behind "More dates". */
-export default function NightPicker({ nights, onChange, today }: Props) {
+export default function NightPicker({ nights, onChange, today, max = MAX_NIGHTS, title }: Props) {
   const [calendar, setCalendar] = useState(false);
-  const [month, setMonth] = useState(monthOf(today));
-  const full = nights.length >= MAX_NIGHTS;
+  const [month, setMonth] = useState(monthOf(max === 1 && nights[0] > today ? nights[0] : today));
+  const full = max > 1 && nights.length >= max;
 
   const toggle = (day: string) =>
-    onChange(nights.includes(day) ? nights.filter((n) => n !== day) : [...nights, day].sort());
+    onChange(max === 1 ? [day] : nights.includes(day) ? nights.filter((n) => n !== day) : [...nights, day].sort());
 
   const look = (day: string) => {
     const on = nights.includes(day);
@@ -55,8 +59,8 @@ export default function NightPicker({ nights, onChange, today }: Props) {
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h2 aria-live="polite" className={sectionHeading}>{full ? "Three nights, all set" : "Which nights? Up to 3"}</h2>
-        <button type="button" onClick={() => setCalendar((open) => !open)} aria-expanded={calendar} className={`${textLink} shrink-0 text-[15px]`}>
+        <h2 aria-live="polite" className={sectionHeading}>{title ?? (full ? "Three nights, all set" : "Which nights? Up to 3")}</h2>
+        <button type="button" onClick={() => setCalendar((open) => !open)} aria-expanded={calendar} className={cn(textLink, "shrink-0 text-[15px]")}>
           {calendar ? "Fewer dates" : "More dates"}
         </button>
       </div>

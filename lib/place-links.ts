@@ -29,3 +29,13 @@ export function cleanBeliUrl(input: string): string | null {
   const { origin, pathname } = new URL(safe);
   return pathname === "/" ? null : `${origin}${pathname}`;
 }
+
+/** A restaurant's website, or null if it isn't a web page */
+export function safeWebUrl(url: string | null | undefined): string | null {
+  try {
+    const { protocol, href } = new URL(url ?? "");
+    return protocol === "https:" || protocol === "http:" ? href : null;
+  } catch {
+    return null;
+  }
+}

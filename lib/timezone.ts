@@ -89,3 +89,8 @@ export function daysUntilTargetDay(value: string, timeZone: string | null | unde
 export function isTomorrowInZone(iso: string, timeZone: string | null | undefined, now: Date = new Date()): boolean {
   return calendarDaysUntil(iso, resolveTimeZone(timeZone), now) === 1;
 }
+
+/** "7:30 PM" from "19:30" */
+export function formatClock(time: string): string {
+  return formatInZone(`1970-01-01T${time}:00Z`, "UTC", { hour: "numeric", minute: "2-digit" });
+}

@@ -18,6 +18,7 @@ import BeliLinkSheet from "./BeliLinkSheet";
 import type { DinnerClub } from "./NightsView";
 import { lockRestaurant, removeSuggestion } from "./planning-actions";
 import SuggestPlace from "./SuggestPlace";
+import { cn } from "@/lib/utils";
 
 export type PlaceOption = PollOption & { restaurant_cache: RestaurantCache; votes: Vote[] };
 
@@ -173,7 +174,7 @@ export default function PlacesView({
                 <div className="px-4 pb-2 flex flex-wrap gap-x-5">
                   <PlaceLinks place={place} />
                   {!picking && (
-                    <button type="button" onClick={() => setBeliFor(place)} aria-label={`${place.beli_url ? "Change the" : "Add a"} Beli link for ${place.name}`} className={`${textLink} text-[15px] font-normal text-ink-muted`}>
+                    <button type="button" onClick={() => setBeliFor(place)} aria-label={`${place.beli_url ? "Change the" : "Add a"} Beli link for ${place.name}`} className={cn(textLink, "text-[15px] font-normal text-ink-muted")}>
                       {place.beli_url ? "Change Beli link" : "Add a Beli link"}
                     </button>
                   )}
@@ -183,7 +184,7 @@ export default function PlacesView({
                       disabled={busy}
                       onClick={() => run(() => removeSuggestion({ dinnerId, optionId: option.id }), `${place.name} is off the list.`)}
                       aria-label={`Remove ${place.name}`}
-                      className={`${textLink} text-[15px] font-normal text-ink-muted`}
+                      className={cn(textLink, "text-[15px] font-normal text-ink-muted")}
                     >
                       Remove
                     </button>
