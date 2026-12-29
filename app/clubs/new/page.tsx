@@ -6,12 +6,16 @@ import { createClient } from "@/lib/supabase/client";
 import { generateInviteToken, getInviteExpiry } from "@/lib/utils";
 import { SUPPORTED_CITIES } from "@/lib/editorial";
 import { FOOD_EMOJIS } from "@/lib/emojis";
+import ClubCard from "@/components/ClubCard";
+import ClubColorPicker from "@/components/ClubColorPicker";
+import { DEFAULT_CLUB_COLOR, type ClubColor } from "@/lib/club-colors";
 
 export default function CreateClubPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("🍜");
   const [city, setCity] = useState("");
+  const [color, setColor] = useState<ClubColor>(DEFAULT_CLUB_COLOR);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +37,7 @@ export default function CreateClubPage() {
     // Create the club
     const { data: club, error: clubError } = await supabase
       .from("clubs")
-      .insert({ name: name.trim(), emoji, city: city.trim() || null, vibe: null, frequency: null, owner_id: user.id })
+      .insert({ name: name.trim(), emoji, color, city: city.trim() || null, vibe: null, frequency: null, owner_id: user.id })
       .select()
       .single();
 
@@ -82,6 +86,9 @@ export default function CreateClubPage() {
         </p>
 
         <form onSubmit={handleCreate} className="flex flex-col gap-8">
+          <ClubCard name={name.trim() || "Your club"} emoji={emoji} city={city.trim()} color={color} heading="p" />
+          <ClubColorPicker value={color} onChange={setColor} />
+
           {/* Emoji picker */}
           <div>
             <label className="block text-sm font-semibold text-ink mb-3">
@@ -152,17 +159,6 @@ export default function CreateClubPage() {
               ))}
             </datalist>
           </div>
-
-          {/* Preview */}
-          {name && (
-            <div className="bg-slate rounded-2xl p-6 flex items-center gap-4">
-              <span className="text-4xl">{emoji}</span>
-              <div>
-                <p className="font-sans text-xl font-bold text-white">{name}</p>
-                {city && <p className="text-white/60 text-sm">{city}</p>}
-              </div>
-            </div>
-          )}
 
           {error && (
             <p className="text-red-700 text-sm">{error}</p>

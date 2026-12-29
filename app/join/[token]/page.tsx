@@ -1,8 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
+import { getInitials, isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
+import ClubCard from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
+import { clubColors } from "@/lib/club-colors";
 import { loginPath } from "@/lib/return-path";
 
 // This page is what people see when they click an invite link
@@ -27,7 +29,7 @@ export default async function JoinPage(props: {
     .select(`
       *,
       clubs (
-        id, name, emoji, city,
+        id, name, emoji, city, color,
         club_members (
           users ( id, name, avatar_url )
         )
@@ -53,6 +55,7 @@ export default async function JoinPage(props: {
 
   const club = invite.clubs;
   const members = club?.club_members?.map((m: { users: { name: string } }) => m.users) || [];
+  const colors = clubColors(club?.color);
   const expiryLabel = getInviteExpiryLabel(invite.expires_at);
 
   return (
@@ -62,38 +65,25 @@ export default async function JoinPage(props: {
         dinner<span className="text-citrus">club</span>
       </p>
 
-      {/* Club preview card */}
       <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
-        {/* Card header */}
-        <div
-          className="p-8 relative overflow-hidden bg-slate-light"
-        >
-          <p className="text-white/80 text-sm mb-4">
-            You&apos;ve been invited to join
-          </p>
-          <h1 className="font-sans text-3xl font-bold text-white mb-2">
-            {club?.emoji} {club?.name}
-          </h1>
-          <p className="text-white/80 text-sm mb-6">
-            {members.length} {members.length === 1 ? "member" : "members"}{club?.city ? ` · ${club.city}` : ""}
-          </p>
-
-          {/* Member avatars */}
-          <div className="flex items-center gap-1">
-            {members.slice(0, 5).map((member: { name: string }, i: number) => (
-              <div
-                key={i}
-                className="w-8 h-8 rounded-full bg-slate border-2 border-white/20 flex items-center justify-center text-white text-xs font-bold -ml-1 first:ml-0"
-              >
-                {member.name.split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}
-              </div>
-            ))}
-            {members.length > 5 && (
-              <span className="text-white/80 text-sm ml-2">
-                +{members.length - 5} more
+        <div className="p-5 pb-0">
+          <ClubCard name={club?.name ?? "A dinner club"} emoji={club?.emoji} city={club?.city} color={club?.color} heading="h1" intro="You've been invited to join">
+            <div className="flex items-center gap-1">
+              {members.slice(0, 5).map((member: { name: string }, i: number) => (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+                  style={{ background: colors.face, color: colors.faceText }}
+                >
+                  {getInitials(member.name)}
+                </span>
+              ))}
+              <span className="text-sm ml-2" style={{ color: colors.smallText }}>
+                {members.length} {members.length === 1 ? "member" : "members"}
               </span>
-            )}
-          </div>
+            </div>
+          </ClubCard>
         </div>
 
         {/* Card body */}

@@ -5,21 +5,26 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { FOOD_EMOJIS } from "@/lib/emojis";
+import ClubColorPicker from "@/components/ClubColorPicker";
+import type { ClubColor } from "@/lib/club-colors";
 
 export default function EditClubForm({
   clubId,
   initialName,
   initialEmoji,
   initialCity,
+  initialColor,
 }: {
   clubId: string;
   initialName: string;
   initialEmoji: string;
   initialCity: string;
+  initialColor: ClubColor;
 }) {
   const [name, setName] = useState(initialName);
   const [emoji, setEmoji] = useState(initialEmoji);
   const [city, setCity] = useState(initialCity);
+  const [color, setColor] = useState(initialColor);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +38,7 @@ export default function EditClubForm({
     const supabase = createClient();
     const { error } = await supabase
       .from("clubs")
-      .update({ name: name.trim(), emoji, city: city.trim() || null })
+      .update({ name: name.trim(), emoji, color, city: city.trim() || null })
       .eq("id", clubId);
 
     if (error) {
@@ -71,6 +76,8 @@ export default function EditClubForm({
           ))}
         </div>
       </div>
+
+      <ClubColorPicker value={color} onChange={setColor} />
 
       {/* Club name */}
       <div>

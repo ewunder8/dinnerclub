@@ -2,6 +2,7 @@ import { getClubInvite } from "@/lib/club-invite";
 import { createClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 import { extractCuisineFromTypes } from "@/lib/places";
+import ClubCard from "@/components/ClubCard";
 import UserAvatar from "@/components/UserAvatar";
 import NavUser from "@/components/NavUser";
 import Link from "next/link";
@@ -188,7 +189,7 @@ export default async function ClubPage(props: {
       {/* Nav */}
       <nav className="bg-slate px-4 py-4 flex items-center gap-3">
         <Link href="/dashboard" className="inline-flex items-center justify-center border border-white/20 hover:bg-white/10 transition-colors text-white w-9 h-9 rounded-full text-lg leading-none shrink-0">←</Link>
-        <h1 className="flex-1 min-w-0 font-sans text-base font-bold text-white text-center leading-tight">{club.name}</h1>
+        <h1 className="flex-1 min-w-0 font-sans text-base font-bold text-white text-center leading-tight [overflow-wrap:anywhere]">{club.name}</h1>
         <div className="flex justify-end shrink-0">
           <NavUser name={profile?.name} email={user.email} avatarUrl={profile?.avatar_url} />
         </div>
@@ -197,10 +198,8 @@ export default async function ClubPage(props: {
       <div className="max-w-2xl mx-auto px-6 py-10 flex flex-col gap-8">
 
         {/* Club header */}
-        <div className="text-center pt-2 pb-4">
-          <div className="text-6xl mb-3">{club.emoji}</div>
-          <h2 className="font-sans text-2xl font-bold text-ink">{club.name}</h2>
-          {club.city && <p className="text-ink-muted text-sm mt-1">{club.city}</p>}
+        <div className="text-center">
+          <ClubCard name={club.name} emoji={club.emoji} city={club.city} color={club.color} />
           {isOwner && (
             <Link
               href={`/clubs/${params.id}/settings`}

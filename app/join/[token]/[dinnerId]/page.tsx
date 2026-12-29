@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import ClubCard from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
 import { dinnerLinkPath, joinCompletePath, type DinnerNight } from "@/lib/dinner-link";
 import { loadDinnerLink, type DinnerPreview } from "@/lib/dinner-link-data";
@@ -59,14 +60,15 @@ export default async function DinnerLinkPage(props: {
       </p>
 
       <div className="w-full max-w-md bg-surface rounded-3xl overflow-hidden shadow-2xl">
-        <div className="bg-slate-light p-8">
-          <p className="text-white/80 text-sm mb-4">
-            {intro}
-          </p>
-          <h1 className="font-sans text-3xl font-bold text-white break-words">
-            {preview.clubEmoji} {preview.clubName}
-          </h1>
-          {preview.clubCity && <p className="text-white/80 text-sm mt-2">{preview.clubCity}</p>}
+        <div className="p-5 pb-0">
+          <ClubCard
+            name={preview.clubName}
+            emoji={preview.clubEmoji}
+            city={preview.clubCity}
+            color={preview.clubColor}
+            heading="h1"
+            intro={intro}
+          />
         </div>
 
         <div className="p-8 flex flex-col gap-6">

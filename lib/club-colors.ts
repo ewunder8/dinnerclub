@@ -1,0 +1,56 @@
+// The color each club picks for its card. The one place in the app for raw color
+// values: use them as inline styles, because Tailwind doesn't read this folder.
+// No imports, so the tests can load this file directly.
+
+export type ClubColor = "gold" | "tomato" | "olive" | "plum";
+
+export type ClubColorSet = {
+  /** Read out by screen readers in the color picker */
+  name: string;
+  card: string;
+  /** The darker strip along the top of the card */
+  fold: string;
+  /** Behind the club's emoji */
+  circle: string;
+  text: string;
+  smallText: string;
+  /** Behind a member's initials */
+  face: string;
+  faceText: string;
+};
+
+export const CLUB_COLORS: Record<ClubColor, ClubColorSet> = {
+  gold: {
+    name: "Gold",
+    card: "#f5c842", fold: "#e39a12", circle: "#ffe08a",
+    text: "#1a1f30", smallText: "#6b5509",
+    face: "#2b3245", faceText: "#ffffff",
+  },
+  tomato: {
+    name: "Tomato",
+    card: "#c9341f", fold: "#96230f", circle: "#f7c9bd",
+    text: "#ffffff", smallText: "#ffeee9",
+    face: "#ffffff", faceText: "#7d1c0c",
+  },
+  olive: {
+    name: "Olive",
+    card: "#5c6b1e", fold: "#3f4a12", circle: "#dfe6b8",
+    text: "#ffffff", smallText: "#eef2d0",
+    face: "#ffffff", faceText: "#3f4a12",
+  },
+  plum: {
+    name: "Plum",
+    card: "#6b2f5c", fold: "#481c3d", circle: "#ecd0e4",
+    text: "#ffffff", smallText: "#f3dcec",
+    face: "#ffffff", faceText: "#481c3d",
+  },
+};
+
+export const DEFAULT_CLUB_COLOR: ClubColor = "gold";
+
+/** A club's colors. Anything unknown shows as gold, never as a blank card. */
+export function clubColors(color: string | null | undefined): ClubColorSet {
+  return color && Object.hasOwn(CLUB_COLORS, color)
+    ? CLUB_COLORS[color as ClubColor]
+    : CLUB_COLORS[DEFAULT_CLUB_COLOR];
+}

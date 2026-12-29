@@ -6,6 +6,7 @@ import { resolveTimeZone } from "@/lib/timezone";
 import { isInviteExpired } from "@/lib/utils";
 import NavUser from "@/components/NavUser";
 import InstallBanner from "@/components/InstallBanner";
+import ClubTile from "@/components/ClubTile";
 import AcceptInviteButton from "./AcceptInviteButton";
 import Link from "next/link";
 import { newsCity } from "@/lib/news";
@@ -30,14 +31,14 @@ export default async function DashboardPage(props: {
     supabase.from("users").select("name, avatar_url, city").eq("id", user.id).maybeSingle(),
     supabase
       .from("club_members")
-      .select("club_id, role, clubs ( id, name, emoji, city, frequency )")
+      .select("club_id, role, clubs ( id, name, emoji, city, color, frequency )")
       .eq("user_id", user.id),
   ]);
 
   if (!profile) redirect("/onboarding");
 
   const clubs = (memberships ?? []).map((m) => m.clubs as {
-    id: string; name: string; emoji: string | null; city: string | null; frequency: string | null;
+    id: string; name: string; emoji: string | null; city: string | null; color: string; frequency: string | null;
   });
   const hasEditorialCity = newsCity(profile?.city) !== null;
 
@@ -499,7 +500,7 @@ export default async function DashboardPage(props: {
                 <Link key={club.id} href={`/clubs/${club.id}`}
                   className="flex items-center gap-4 px-5 py-4 hover:bg-snow transition-colors"
                 >
-                  <span className="text-2xl">{club.emoji ?? "🍽️"}</span>
+                  <ClubTile emoji={club.emoji} color={club.color} />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-ink">{club.name}</p>
                     {overdueMap[club.id] ? (

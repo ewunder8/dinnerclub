@@ -18,7 +18,7 @@ export default async function ClubSettingsPage(props: {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: club } = await (supabase.from("clubs") as any)
-    .select("id, name, emoji, city, owner_id, members_can_invite, open_seats_enabled, club_members ( id, user_id, role, users ( name, email ) )")
+    .select("id, name, emoji, city, color, owner_id, members_can_invite, open_seats_enabled, club_members ( id, user_id, role, users ( name, email ) )")
     .eq("id", params.id)
     .single();
 
@@ -72,6 +72,7 @@ export default async function ClubSettingsPage(props: {
               initialName={club.name}
               initialEmoji={club.emoji ?? "🍜"}
               initialCity={club.city ?? ""}
+              initialColor={club.color}
             />
           </div>
         </section>

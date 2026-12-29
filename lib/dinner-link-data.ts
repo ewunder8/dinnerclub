@@ -9,6 +9,7 @@ export type DinnerPreview = {
   clubName: string;
   clubEmoji: string | null;
   clubCity: string | null;
+  clubColor: string | null;
   hostName: string | null;
   /** Still to come, "YYYY-MM-DD", in order */
   nights: string[];
@@ -65,7 +66,7 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
 
   const { data: club, error: clubError } = await admin
     .from("clubs")
-    .select("name, emoji, city")
+    .select("name, emoji, city, color")
     .eq("id", clubId)
     .single();
   if (clubError) throw new Error(`Couldn't load the dinner link: ${clubError.message}`);
@@ -89,6 +90,7 @@ export async function loadDinnerLink(token: string, dinnerId: string, userId: st
       clubName: club.name,
       clubEmoji: club.emoji,
       clubCity: club.city,
+      clubColor: club.color,
       hostName,
       nights: upcomingNights(nights, now),
       lockedNight: dinnerNight(dinner),
