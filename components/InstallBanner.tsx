@@ -27,7 +27,7 @@ export default function InstallBanner() {
       </p>
       <button
         onClick={dismiss}
-        className="text-white/50 hover:text-white text-lg leading-none shrink-0 px-1"
+        className="w-11 h-11 -m-2 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors text-lg leading-none shrink-0"
         aria-label="Dismiss"
       >
         ✕

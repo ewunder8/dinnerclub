@@ -102,11 +102,3 @@ export const RATING_TAGS = [
 ] as const;
 
 export type RatingTag = (typeof RATING_TAGS)[number];
-
-/** Returns a validation error string, or null if valid. */
-export function validateRating(data: { overall_score: number | null }): string | null {
-  if (!data.overall_score || data.overall_score < 1 || data.overall_score > 5) {
-    return "Overall rating is required.";
-  }
-  return null;
-}

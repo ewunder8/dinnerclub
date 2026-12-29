@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { newsCity, newsCityName, newsCityNames, articlePicture, isRecent, pickHeadlines, storyAge } from "../lib/news.ts";
+import { newsCity, newsCityName, newsCityNames, articlePicture, isRecent, leadFirst, pickHeadlines, plainText, storyAge, storyIntro, widerPicture } from "../lib/news.ts";
 
 test("news is on for Chicago, New York and Los Angeles, however people write them", () => {
   for (const c of ["Chicago", " chicago ", "Chicago, IL", "Chicago IL", "Chicago, Illinois", "Chicago, IL, USA"]) assert.equal(newsCity(c), "chicago", c);
@@ -95,4 +95,36 @@ test("stories say when they came out in plain words", () => {
   assert.equal(storyAge("2026-12-25T08:00:00Z", now), "4 days ago");
   assert.equal(storyAge("2026-12-10T08:00:00Z", now), "Dec 10");
   assert.equal(storyAge(null, now), null);
+});
+
+test("the lead story's picture is asked for in a bigger size", () => {
+  assert.equal(new URL(widerPicture("https://platform.ny.eater.com/a.jpg?quality=90&w=400")).searchParams.get("w"), "1000");
+  assert.equal(widerPicture("https://example.com/a.jpg"), "https://example.com/a.jpg");
+});
+
+test("the lead is the newest with a picture, and the rest stay in order", () => {
+  const story = (url, imageUrl) => ({ url, imageUrl });
+  const [a, b, c] = [story("a", null), story("b", "x"), story("c", "y")];
+  assert.deepEqual(leadFirst([a, b, c]), { lead: b, rest: [a, c] });
+  assert.deepEqual(leadFirst([a]), { lead: a, rest: [] });
+  assert.deepEqual(leadFirst([]), { lead: null, rest: [] });
+});
+
+test("headlines never show code for an apostrophe", () => {
+  assert.equal(plainText("New Year&#8217;s Eve &amp; You &#x2014; &quot;Hi&quot;"), "New Year’s Eve & You — \"Hi\"");
+  assert.equal(plainText("Tom &amp;amp; Co"), "Tom &amp; Co");
+  assert.equal(plainText("&#99999999; ok"), "&#99999999; ok");
+});
+
+test("a story's first lines leave out the photo's caption and the feed's footer", () => {
+  assert.equal(storyIntro('<figure><img src="https://example.com/a.jpg"><figcaption>People wait. | Getty Images</figcaption></figure>\n<p>It&#8217;s <em>cold</em>.</p><p>Eat soup.</p>'), "It’s cold. Eat soup.");
+  assert.equal(storyIntro('<p>Bundle up&#8230;</p>\n<p>The post <a href="x">Cozy Spots</a> appeared first on <a href="y">Resy</a>.</p>'), "Bundle up…");
+  assert.equal(storyIntro("A long year for restaurants [&#8230;]"), "A long year for restaurants…");
+  assert.equal(storyIntro(null), "");
+});
+
+test("a story's first lines stop at a whole word", () => {
+  const intro = storyIntro("noodles ".repeat(60));
+  assert.ok(intro.length <= 201);
+  assert.match(intro, /noodles…$/);
 });

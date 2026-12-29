@@ -1,5 +1,5 @@
 import Parser from "rss-parser";
-import { articlePicture, isRecent, type NewsCity } from "@/lib/news";
+import { articlePicture, isRecent, plainText, storyIntro, type NewsCity } from "@/lib/news";
 
 export type Article = {
   title: string;
@@ -49,12 +49,10 @@ async function fetchFeed(source: Source): Promise<Article[]> {
         html: item["content:encoded"] ?? item.content,
       });
 
-      const rawExcerpt: string =
-        item.contentSnippet ?? item.summary ?? item.content ?? "";
-      const excerpt = rawExcerpt.replace(/<[^>]+>/g, "").slice(0, 200).trim();
+      const excerpt = storyIntro(item.summary || item.content);
 
       return {
-        title: (item.title ?? "").trim(),
+        title: plainText(item.title ?? "").trim(),
         url: item.link ?? "",
         excerpt,
         imageUrl,

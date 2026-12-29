@@ -20,6 +20,12 @@ const IDLE: SearchState = { results: [], searching: false, error: null, searched
 const pastSearches = new Map<string, PlaceSearchResult[]>();
 const searchKey = (query: string, city: string) => `${city}|${query}`.toLowerCase();
 
+/** One search right away, for a name that's already known. Remembers answers the same way. */
+export async function findRestaurants(query: string, city: string): Promise<Pick<SearchState, "results" | "error">> {
+  const past = pastSearches.get(searchKey(query, city));
+  return past ? { results: past, error: null } : searchRestaurants(query, city);
+}
+
 async function searchRestaurants(query: string, city: string): Promise<Pick<SearchState, "results" | "error">> {
   try {
     const params = new URLSearchParams({ q: query });

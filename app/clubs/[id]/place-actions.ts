@@ -7,16 +7,18 @@ type Result = { error?: string };
 const NOTE_LENGTH = 200;
 
 /** Call saveRestaurant() first, so the place itself is there */
-export async function savePlace({ clubId, placeId, note }: { clubId: string; placeId: string; note: string }): Promise<Result> {
+export async function savePlace({ clubId, placeId, note }: { clubId: string; placeId: string; note: string }): Promise<Result & { savedId?: string }> {
   const visit = await visitClub(clubId);
   if ("error" in visit) return visit;
   const { supabase, userId } = visit;
   const { data: already } = await supabase.from("club_wishlist").select("id").eq("club_id", clubId).eq("place_id", placeId).maybeSingle();
   if (already) return { error: "Someone already saved this one." };
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("club_wishlist")
-    .insert({ club_id: clubId, place_id: placeId, added_by: userId, note: String(note ?? "").trim().slice(0, NOTE_LENGTH) || null });
-  return error ? { error: NOT_SAVED } : {};
+    .insert({ club_id: clubId, place_id: placeId, added_by: userId, note: String(note ?? "").trim().slice(0, NOTE_LENGTH) || null })
+    .select("id")
+    .single();
+  return error ? { error: NOT_SAVED } : { savedId: saved.id };
 }
 
 /** The access rules let only whoever added it, and owners */

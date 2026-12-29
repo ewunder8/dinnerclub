@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import BottomBar from "@/components/BottomBar";
@@ -29,6 +29,9 @@ export default function EditProfile({ userId, now }: { userId: string; now: Prof
   const changed = face !== now.avatarUrl || JSON.stringify(me) !== JSON.stringify(now);
   const { asking, stay, leave, tryToLeave } = useUnsaved(changed);
   const set = (change: Partial<ProfileFields>) => setMe({ ...me, ...change });
+
+  // "Change my city" on the news page comes straight here
+  useEffect(() => { if (window.location.hash === "#city") document.getElementById("city")?.focus(); }, []);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,7 +62,7 @@ export default function EditProfile({ userId, now }: { userId: string; now: Prof
           <PlaceCard name={me.name.trim() || "Your name"} avatarUrl={preview} city={me.city.trim()} />
           <FacePicker face={face} onChange={setFace} />
           <Field label="Name" value={me.name} onChange={(name) => set({ name })} max={MAX_NAME} autoComplete="name" />
-          <Field label="City" value={me.city} onChange={(city) => set({ city })} max={MAX_CITY} list="cities" />
+          <Field id="city" label="City" value={me.city} onChange={(city) => set({ city })} max={MAX_CITY} list="cities" />
           <datalist id="cities">{SUGGESTED_CITIES.map((city) => <option key={city} value={city} />)}</datalist>
           <Field label="Beli name" value={me.beli} onChange={(beli) => set({ beli })} onDone={() => set({ beli: beliName(me.beli) })} max={200} hint="Skip it if you don't use Beli" />
 
@@ -92,7 +95,7 @@ export default function EditProfile({ userId, now }: { userId: string; now: Prof
 }
 
 function Field({ label, value, onChange, onDone, max, hint, ...rest }: {
-  label: string; value: string; onChange: (value: string) => void; onDone?: () => void; max: number; hint?: string; autoComplete?: string; list?: string;
+  id?: string; label: string; value: string; onChange: (value: string) => void; onDone?: () => void; max: number; hint?: string; autoComplete?: string; list?: string;
 }) {
   return (
     <label className="flex flex-col gap-1.5 font-bold">

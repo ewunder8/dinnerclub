@@ -13,13 +13,15 @@ type Props = {
   wishlist: Place[];
   /** Said above them, when they aren't all from the wishlist */
   ideasFrom?: string;
+  /** What to do, when there's nothing to show yet */
+  hint?: string;
   city: string | null;
   tagFor: (place: Place) => PlaceTag;
   onPick: (place: Place) => void;
 };
 
 /** Search for a restaurant, starting from the club's wishlist. Goes inside a tall <Sheet>. */
-export default function PlaceFinder({ wishlist, ideasFrom = "From the club wishlist", city, tagFor, onPick }: Props) {
+export default function PlaceFinder({ wishlist, ideasFrom = "From the club wishlist", hint = "Search by name or type of food.", city, tagFor, onPick }: Props) {
   const [query, setQuery] = useState("");
   const { results, error, searchedFor } = useRestaurantSearch(query, city);
 
@@ -28,7 +30,7 @@ export default function PlaceFinder({ wishlist, ideasFrom = "From the club wishl
   const places = typed ? results : wishlist;
 
   const status = () => {
-    if (!typed) return wishlist.length > 0 ? ideasFrom : "Search by name or type of food.";
+    if (!typed) return wishlist.length > 0 ? ideasFrom : hint;
     if (typed.length < 3) return "Keep typing. It takes three letters.";
     if (!upToDate) return "Searching…";
     if (error) return null;

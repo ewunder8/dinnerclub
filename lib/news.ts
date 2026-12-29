@@ -119,3 +119,44 @@ export function storyAge(publishedAt: string | null | undefined, now: Date = new
   if (days < 7) return `${days} days ago`;
   return published.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
+
+const LEAD_PICTURE_WIDTH = "1000";
+
+/** The same picture, big enough for the top of the page */
+export function widerPicture(address: string): string {
+  const url = new URL(address);
+  if (!url.searchParams.has("w")) return address;
+  url.searchParams.set("w", LEAD_PICTURE_WIDTH);
+  return url.href;
+}
+
+/** The newest story with a picture goes on top. Without any, the newest does. */
+export function leadFirst<T extends { imageUrl: string | null }>(stories: T[]): { lead: T | null; rest: T[] } {
+  const lead = stories.find((story) => story.imageUrl) ?? stories[0] ?? null;
+  return { lead, rest: stories.filter((story) => story !== lead) };
+}
+
+const NAMED: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
+
+/** Some feeds send "New Year&#8217;s". Goes over the text once, so "&amp;amp;" stays what the writer typed. */
+export function plainText(text: string): string {
+  return text.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (code, decimal, hex, name) => {
+    if (name) return NAMED[name.toLowerCase()] ?? code;
+    const point = decimal ? Number(decimal) : parseInt(hex, 16);
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : code;
+  });
+}
+
+const INTRO_LENGTH = 200;
+
+/** A story's first lines as plain words, without the photo's caption or "The post … appeared first on …" */
+export function storyIntro(html: string | null | undefined): string {
+  const text = plainText(
+    (html ?? "")
+      .replace(/<figure\b[\s\S]*?<\/figure>/gi, " ")
+      .replace(/<p>The post [\s\S]*?appeared first on[\s\S]*?<\/p>/gi, " ")
+      .replace(/<\/(?:p|h\d|li|div)>|<br\b[^>]*>/gi, " ")
+      .replace(/<[^>]+>/g, "")
+  ).replace(/\s+/g, " ").replace(/ ?\[(?:…|\.\.\.)\]$/, "…").trim();
+  return text.length <= INTRO_LENGTH ? text : `${text.slice(0, INTRO_LENGTH + 1).replace(/[\s,;:.]+\S*$/, "")}…`;
+}
