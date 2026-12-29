@@ -5,6 +5,8 @@ import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
+  // Group chats need the full address of a link's picture
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://dinnerclub.app"),
   title: "dinnerclub — Dinner is better together",
   description:
     "Discover restaurants, vote with your crew, and build a real food culture with the people you love eating with.",

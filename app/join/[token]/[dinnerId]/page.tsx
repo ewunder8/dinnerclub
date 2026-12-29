@@ -1,15 +1,23 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import ClubCard, { CardNight } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
 import PlaceLinks from "@/components/PlaceLinks";
 import { sectionHeading, textLink } from "@/components/styles";
-import { dinnerLinkPath, type DinnerNight } from "@/lib/dinner-link";
+import { dinnerLinkPath } from "@/lib/dinner-link";
 import { loadDinnerLink } from "@/lib/dinner-link-data";
-import { formatNight, listWith, maybePlaces } from "@/lib/nights";
+import { linkCard } from "@/lib/link-card";
 import { loginPath } from "@/lib/return-path";
 import { createClient } from "@/lib/supabase/server";
-import { formatInZone } from "@/lib/timezone";
 import AnswerThenJoin from "./AnswerThenJoin";
+
+export async function generateMetadata(props: { params: Promise<{ token: string; dinnerId: string }> }): Promise<Metadata> {
+  const { token, dinnerId } = await props.params;
+  const { state, preview } = await loadDinnerLink(token, dinnerId, null);
+  if (!preview) return {};
+  const { title, description } = linkCard(state === "past", preview);
+  return { title: `${title} | dinnerclub`, description, openGraph: { title, description } };
+}
 
 // The link people share for a club dinner. Members go straight to the dinner.
 // Everyone else sees what's planned, and can join the club from here.
@@ -53,8 +61,8 @@ export default async function DinnerLinkPage(props: {
 
   if (!preview) notFound();
 
-  const planning = preview.hostName ? `${preview.hostName} is planning a dinner` : "You're invited to a dinner";
   const past = state === "past";
+  const card = linkCard(past, preview);
   const nights = past || preview.lockedNight ? [] : preview.nights;
   const winner = preview.placeDecided ? preview.places[0] : null;
 
@@ -76,16 +84,10 @@ export default async function DinnerLinkPage(props: {
             city={preview.clubCity}
             color={preview.clubColor}
             heading="h1"
-            intro={past ? "You've been invited to join" : planning}
+            intro={card.intro}
             seal={!past && preview.lockedNight ? "The night is set" : undefined}
           >
-            {!past && (preview.lockedNight || nights.length > 0) && (
-              <CardNight
-                color={preview.clubColor}
-                when={preview.lockedNight ? lockedText(preview.lockedNight) : listWith("or", nights.map((night) => formatNight(night, "short")))}
-                where={winner ? winner.name : maybePlaces(preview.places.map((place) => place.name))}
-              />
-            )}
+            {card.when && <CardNight color={preview.clubColor} when={card.when} where={card.where} />}
           </ClubCard>
         }
       >
@@ -108,8 +110,4 @@ export default async function DinnerLinkPage(props: {
       </AnswerThenJoin>
     </main>
   );
-}
-
-function lockedText({ at, timeZone }: DinnerNight): string {
-  return formatInZone(at, timeZone, { weekday: "long", month: "short", day: "numeric" });
 }

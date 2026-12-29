@@ -1,10 +1,20 @@
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isInviteExpired, getInviteExpiryLabel } from "@/lib/utils";
 import { notFound, redirect } from "next/navigation";
 import ClubCard, { CardFaces } from "@/components/ClubCard";
 import LinkProblem from "@/components/LinkProblem";
+import { loadInvitedClub } from "@/lib/club-link-data";
+import { joinCard } from "@/lib/link-card";
 import { loginPath } from "@/lib/return-path";
+
+export async function generateMetadata(props: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const club = await loadInvitedClub((await props.params).token);
+  if (!club) return {};
+  const { title, description } = joinCard(club.name);
+  return { title: `${title} | dinnerclub`, description, openGraph: { title, description } };
+}
 
 // This page is what people see when they click an invite link
 // foodclub.app/join/abc123

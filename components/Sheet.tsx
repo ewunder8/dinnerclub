@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, X } from "lucide-react";
 
 type Props = {
@@ -19,17 +19,22 @@ const round = "w-11 h-11 rounded-full flex items-center justify-center hover:bg-
 
 /**
  * A panel over the page. It's a real <dialog>, so the browser keeps the keyboard
- * inside it, closes it on Escape, and puts focus back afterwards.
+ * inside it and closes it on Escape. Focus goes back to the button that opened it.
  * Render it only while it's open.
  */
 export default function Sheet({ title, onClose, onBack, tall = false, footer, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Noted before a field inside takes the focus
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
 
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
-    return () => dialog?.close();
-  }, []);
+    return () => {
+      dialog?.close();
+      opener?.focus();
+    };
+  }, [opener]);
 
   return (
     <dialog
