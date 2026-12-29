@@ -6,7 +6,7 @@ import ClubTile from "@/components/ClubTile";
 import InstallBanner from "@/components/InstallBanner";
 import NavUser from "@/components/NavUser";
 import { mainButton, sectionHeading, textLink } from "@/components/styles";
-import { clubColors } from "@/lib/club-colors";
+import { cardPaint, clubColors } from "@/lib/club-colors";
 import { buildDashboard } from "@/lib/dashboard";
 import { loadDashboardData } from "@/lib/dashboard-data";
 import { hostFirstName } from "@/lib/dinner-link";
@@ -90,7 +90,7 @@ export default async function DashboardPage(props: {
                     <li key={club.id} className="min-w-0">
                       <Link href={`/clubs/${club.id}`} className="flex flex-col h-full rounded-2xl">
                         <span aria-hidden="true" className="h-[7px] mx-2.5 rounded-t-lg" style={{ background: c.fold }} />
-                        <span className="flex-1 min-h-[124px] rounded-t rounded-b-2xl p-3.5 flex flex-col gap-2.5" style={{ background: c.card, color: c.text }}>
+                        <span className="flex-1 min-h-[124px] rounded-t rounded-b-2xl p-3.5 flex flex-col gap-2.5" style={{ background: cardPaint(club.color), color: c.text }}>
                           <span aria-hidden="true" className="w-10 h-10 rounded-full flex items-center justify-center text-[22px] leading-none" style={{ background: c.circle }}>
                             {club.emoji || "🍽️"}
                           </span>

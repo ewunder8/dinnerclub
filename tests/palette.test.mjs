@@ -14,6 +14,7 @@ const RULES = [
   ["red boxes and buttons are only for deleting", /(?:bg|border)-red-\d/,
     (file) => file.startsWith("app/clubs/[id]/settings/")],
   ["pages are white", /min-h-screen[^"]*bg-snow|bg-snow[^"]*min-h-screen/],
+  ["club cards use cardPaint(), not the plain color", /background(?:Color)?: *[^,}]*\.card\b/],
   ["no one-off colors", /(?:backgroundColor|background): *"/],
 ];
 const SKIP = ["app/icon.tsx", "app/apple-icon.tsx"];

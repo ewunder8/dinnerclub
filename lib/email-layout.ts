@@ -1,4 +1,4 @@
-import { CANCELLED, clubColors } from "@/lib/club-colors";
+import { CANCELLED, cardPaint, clubColors } from "@/lib/club-colors";
 
 // One layout for every email: white, with the club's card inside, one button, and why you got it.
 // Tables and inline styles, because many email programs ignore anything else.
@@ -50,7 +50,10 @@ function esc(s: string): string {
 
 export function layOut({ subject, heading, say, card, button, also = [], scores, why, stopUrl }: Parts): Email {
   const { club, when, where, address, extra, rows = [] } = card;
-  const c = clubColors(card.off ? CANCELLED : club.oneOff ? "gold" : club.color);
+  const color = card.off ? CANCELLED : club.oneOff ? "gold" : club.color;
+  const c = clubColors(color);
+  // On top of the plain color, which some email programs show instead
+  const blend = card.off ? "" : `background-image:${cardPaint(color)};`;
   const title = [club.emoji, club.name].filter(Boolean).join(" ");
   const p = (text: string, style: string) => `<p style="margin:0;${FONT}overflow-wrap:anywhere;${style}">${esc(text)}</p>`;
   const small = `font-size:15px;line-height:1.4;color:${c.smallText};`;
@@ -84,7 +87,7 @@ export function layOut({ subject, heading, say, card, button, also = [], scores,
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;table-layout:fixed;text-align:left;">
 ${row(p(heading, `font-size:24px;line-height:1.25;font-weight:700;color:${INK};`))}
 ${say ? row(p(say, `font-size:16px;line-height:1.5;color:${INK};`)) : ""}
-<tr><td bgcolor="${c.card}" style="background-color:${c.card};border-radius:16px;padding:20px;">
+<tr><td bgcolor="${c.card}" style="background-color:${c.card};${blend}border-radius:16px;padding:20px;">
 ${p(title, `font-size:18px;line-height:1.3;font-weight:700;color:${c.text};`)}
 ${cardParts.length > 0 ? `<div style="border-top:2px dotted ${c.smallText};margin:14px 0 0;font-size:0;line-height:0;">&nbsp;</div>` : ""}
 ${cardParts.map((part) => `<div style="padding-top:12px;">${part}</div>`).join("\n")}

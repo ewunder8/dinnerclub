@@ -9,7 +9,7 @@ import ClubCard, { CardFaces, CardNight } from "@/components/ClubCard";
 import Sheet from "@/components/Sheet";
 import TopBar from "@/components/TopBar";
 import { chip, field, mainButton, plainButton, sectionHeading } from "@/components/styles";
-import { clubColors } from "@/lib/club-colors";
+import { cardPaint, clubColors } from "@/lib/club-colors";
 import { formatNight, inForNights, listWith } from "@/lib/nights";
 import { shareLink } from "@/lib/share-link";
 import { addCohost, removeCohost, saveDinnerExtras } from "../actions";
@@ -87,7 +87,7 @@ export default function SentView({ dinnerId, dinnerPath, club, hostName, nights,
           </h2>
           <div className="self-end w-[270px] max-w-full rounded-[20px] rounded-br-md bg-slate text-white p-3 flex flex-col gap-2.5 text-[15px]">
             <p className="px-1">{MESSAGE}</p>
-            <div className="rounded-xl p-3 flex items-center gap-2.5" style={{ background: c.card, color: c.text }}>
+            <div className="rounded-xl p-3 flex items-center gap-2.5" style={{ background: cardPaint(club.color), color: c.text }}>
               <span aria-hidden="true" className="text-2xl">{club.emoji || "🍽️"}</span>
               <span className="min-w-0">
                 <span className="block font-bold [overflow-wrap:anywhere]">{club.name}</span>

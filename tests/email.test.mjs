@@ -90,6 +90,13 @@ test("the card is the club's color, gold when it has none, and grey once it's of
   assert.ok(!(await html(() => email.sendCancelled(to, { club, place: null, when: null, cancelledBy: null, url }))).includes("#c9341f"));
 });
 
+test("the card blends two colors, with the plain one for email programs that can't", async () => {
+  const { html } = await capture(() => email.sendPlacePicked(to, { club, place, when: night, url }));
+  assert.match(html, /<td bgcolor="#c9341f" style="background-color:#c9341f;background-image:linear-gradient\(/);
+  const off = await capture(() => email.sendCancelled(to, { club, place: null, when: null, cancelledBy: null, url }));
+  assert.ok(!off.html.includes("linear-gradient"));
+});
+
 test("a one-off goes by its own name and says why you got it", async () => {
   const sent = await capture(() => email.sendBooked(to, { club: { name: "Maya's birthday", emoji: "🎂", oneOff: true }, place, when: booked, partySize: 3, bookedBy: null, url }));
   assert.ok(sent.text.includes("because you're on the list for Maya's birthday"));

@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { Check } from "lucide-react";
-import { CLUB_COLORS, type ClubColor } from "@/lib/club-colors";
+import { CLUB_COLORS, cardPaint, type ClubColor } from "@/lib/club-colors";
 
 type Props = { value: ClubColor; onChange: (color: ClubColor) => void };
 
@@ -21,7 +21,7 @@ export default function ClubColorPicker({ value, onChange }: Props) {
               className={`relative w-[52px] h-[52px] rounded-full flex items-center justify-center cursor-pointer has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[6px] has-[:focus-visible]:outline-ink ${
                 value === key ? "ring-[3px] ring-slate ring-offset-2" : ""
               }`}
-              style={{ background: c.card, color: c.text }}
+              style={{ background: cardPaint(key), color: c.text }}
             >
               <input
                 type="radio"

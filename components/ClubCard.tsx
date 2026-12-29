@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
-import { clubColors } from "@/lib/club-colors";
+import { cardPaint, clubColors } from "@/lib/club-colors";
 import { getInitials } from "@/lib/utils";
 
 type Props = {
@@ -24,7 +24,7 @@ export function CardShell({ color, seal, children }: { color: string | null | un
     <div className="w-full text-left relative">
       <div className="mx-3.5 h-3 rounded-t-xl" style={{ background: c.fold }} />
       {/* Extra room at the bottom keeps the seal off the words */}
-      <div className={`rounded-t-md rounded-b-[20px] px-5 pt-5 ${seal ? "pb-11" : "pb-6"} flex flex-col gap-4`} style={{ background: c.card, color: c.text }}>
+      <div className={`rounded-t-md rounded-b-[20px] px-5 pt-5 ${seal ? "pb-11" : "pb-6"} flex flex-col gap-4`} style={{ background: cardPaint(color), color: c.text }}>
         {children}
       </div>
       {seal && (

@@ -4,7 +4,7 @@ import PlanDinnerButton from "@/components/PlanDinnerButton";
 import SoFar from "@/components/SoFar";
 import TopBar from "@/components/TopBar";
 import { chip, sectionHeading, textLink } from "@/components/styles";
-import { clubColors } from "@/lib/club-colors";
+import { cardPaint, clubColors } from "@/lib/club-colors";
 import { loadEveryPastDinner } from "@/lib/past-dinners-page";
 import { pastList, type Ticket } from "@/lib/past-list";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ function DinnerTicket({ href, place, about, color, score, rated, note }: Ticket)
   const c = clubColors(color);
   return (
     <Link href={href} className="flex items-stretch rounded-2xl">
-      <span className="shrink-0 w-[88px] rounded-l-2xl rounded-r px-2 py-3.5 flex flex-col items-center justify-center text-center" style={{ background: c.card, color: c.text }}>
+      <span className="shrink-0 w-[88px] rounded-l-2xl rounded-r px-2 py-3.5 flex flex-col items-center justify-center text-center" style={{ background: cardPaint(color), color: c.text }}>
         {score && <span className="font-sans text-[28px] font-extrabold leading-tight"><span className="sr-only">Score </span>{score}</span>}
         <span className="text-sm">{rated}</span>
       </span>
