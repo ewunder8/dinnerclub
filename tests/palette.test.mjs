@@ -8,7 +8,7 @@ const RULES = [
   ["gold is only for the logo, the one-off card and stars", /citrus/,
     (file, line) => !line.replace(/(?<![\w:-])text-citrus(?![\w/-])/g, "").includes("citrus")
       || (file === "app/dashboard/page.tsx" && /(?<![\w:-])bg-citrus(?![\w/-])/.test(line) && !/citrus-|citrus\//.test(line))
-      || (file === "components/dinner/Rating.tsx" && line.includes("<Star"))],
+      || (file === "components/StarIcon.tsx" && line.includes("<Star"))],
   ["use yes, maybe or grey", /(?:green|amber|blue|purple|yellow|orange|emerald)-\d/],
   ["error text is red-700", /text-red-(?:400|500|600)/],
   ["red boxes and buttons are only for deleting", /(?:bg|border)-red-\d/,

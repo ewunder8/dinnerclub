@@ -1,5 +1,6 @@
 import Link from "next/link";
 import BottomBar from "@/components/BottomBar";
+import SoFar from "@/components/SoFar";
 import { mainButton, rowButton, sectionHeading, textLink } from "@/components/styles";
 import { getClubInvite } from "@/lib/club-invite";
 import { DINNERS_FOR_FACTS } from "@/lib/club-history";
@@ -77,14 +78,7 @@ export default async function DinnersTab({ params, searchParams }: Props) {
               {soFar.left === DINNERS_FOR_FACTS ? `${soFar.left} dinners` : `${soFar.left} more ${soFar.left === 1 ? "dinner" : "dinners"}`} and this club gets its own numbers.
             </p>
           ) : (
-            <>
-              {soFar.facts.map((fact) => <p key={fact.rest} className="[overflow-wrap:anywhere]"><strong>{fact.strong}</strong> {fact.rest}</p>)}
-              {soFar.cuisines.length > 0 && (
-                <ul aria-label="What you eat" className="flex flex-wrap gap-2 mt-1">
-                  {soFar.cuisines.map(({ name, count }) => <li key={name} className="rounded-full bg-snow px-3.5 py-1.5 text-[15px] font-semibold">{name} {count}</li>)}
-                </ul>
-              )}
-            </>
+            <SoFar facts={soFar.facts} cuisines={soFar.cuisines} />
           )}
         </section>
       </div>

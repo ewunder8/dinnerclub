@@ -1,15 +1,15 @@
-// Every email people can turn off. The profile toggles and the unsubscribe
-// page both use this list, so a new kind of email only needs adding here.
+// Every email people can turn off. "Your emails" and the unsubscribe page both use this list,
+// so a new kind of email only needs adding here.
 // Stored in users.email_notifications, where a missing key means on.
 export const EMAIL_PREFERENCES = [
-  { key: "reservation_confirmed", label: "Reservation confirmed", desc: "When a dinner is booked or settled" },
-  { key: "dinner_reminder",       label: "Dinner reminder",       desc: "The day before your dinner" },
-  { key: "voting_open",           label: "Planning a dinner",     desc: "When there are nights to pick or places to vote on" },
-  { key: "restaurant_picked",     label: "Restaurant picked",     desc: "When the restaurant is chosen for a club dinner" },
-  { key: "rating_prompt",         label: "Dinner rating prompt",  desc: "When a dinner wraps up and ratings open" },
-  { key: "open_seat_posted",      label: "Open seat available",   desc: "When a club member posts a spare seat" },
-  { key: "open_seat_update",      label: "Seat request updates",  desc: "Requests on your seat, or replies to yours" },
-  { key: "dinner_cancelled",      label: "Dinner cancelled",      desc: "When an upcoming dinner is cancelled" },
+  { key: "voting_open",           group: "Planning",     label: "Time to vote",        desc: "New nights or places to pick from" },
+  { key: "restaurant_picked",     group: "Planning",     label: "Place picked",        desc: "Where you're going, and are you in?" },
+  { key: "reservation_confirmed", group: "Your dinners", label: "Table booked",        desc: "The time, the place and the map" },
+  { key: "dinner_reminder",       group: "Your dinners", label: "Reminder",            desc: "The day before" },
+  { key: "dinner_cancelled",      group: "Your dinners", label: "Dinner cancelled",    desc: "So you don't show up alone" },
+  { key: "rating_prompt",         group: "Your dinners", label: "Rate it",             desc: "After the dinner" },
+  { key: "open_seat_posted",      group: "Spare seats",  label: "A seat is free",      desc: "Someone in your club can't use theirs" },
+  { key: "open_seat_update",      group: "Spare seats",  label: "Answers about seats", desc: "When you ask for one, or offer one" },
 ] as const;
 
 export type EmailPreferenceKey = (typeof EMAIL_PREFERENCES)[number]["key"];

@@ -28,7 +28,7 @@ export default function NavUser({ name, email, avatarUrl }: Props) {
         onClick={handleSignOut}
         className="hidden sm:block text-xs text-white/60 hover:text-white transition-colors"
       >
-        Sign out
+        Log out
       </button>
     </div>
   );

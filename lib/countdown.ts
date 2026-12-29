@@ -103,28 +103,10 @@ export const RATING_TAGS = [
 
 export type RatingTag = (typeof RATING_TAGS)[number];
 
-/** Convert a numeric score (1–5) to a star string. */
-export function scoreToStars(score: number): string {
-  const filled = Math.round(score);
-  return "★".repeat(filled) + "☆".repeat(5 - filled);
-}
-
 /** Returns a validation error string, or null if valid. */
 export function validateRating(data: { overall_score: number | null }): string | null {
   if (!data.overall_score || data.overall_score < 1 || data.overall_score > 5) {
     return "Overall rating is required.";
   }
   return null;
-}
-
-/**
- * Percentage of raters who would return.
- * Returns 0 if no ratings yet.
- */
-export function wouldReturnPct(summary: {
-  would_return_count: number;
-  rating_count: number;
-}): number {
-  if (summary.rating_count === 0) return 0;
-  return Math.round((summary.would_return_count / summary.rating_count) * 100);
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { clubColors, type ClubColor } from "@/lib/club-colors";
 import { MAX_CITY, MAX_CLUB_NAME } from "@/lib/club-details";
-import { SUPPORTED_CITIES } from "@/lib/editorial";
+import { SUGGESTED_CITIES } from "@/lib/cities";
 import { CardShell } from "./ClubCard";
 import ClubColorPicker from "./ClubColorPicker";
 import EmojiGrid from "./EmojiGrid";
@@ -62,8 +62,8 @@ export default function ClubCardEditor({ club, onChange }: { club: ClubFields; o
               className="flex-1 min-w-0 h-11 bg-transparent text-base font-bold placeholder:text-current placeholder:font-normal rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-current"
             />
             <datalist id="club-cities">
-              {SUPPORTED_CITIES.map((known) => (
-                <option key={known} value={known.replace(/\b\w/g, (letter) => letter.toUpperCase())} />
+              {SUGGESTED_CITIES.map((known) => (
+                <option key={known} value={known} />
               ))}
             </datalist>
           </div>

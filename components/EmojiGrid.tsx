@@ -1,11 +1,19 @@
 "use client";
 
+import { useState } from "react";
+import { textLink } from "@/components/styles";
 import { FOOD_EMOJIS } from "@/lib/emojis";
+import { cn } from "@/lib/utils";
 
-export default function EmojiGrid({ value, onPick }: { value: string; onPick: (emoji: string) => void }) {
-  return (
-    <div role="group" aria-label="Pick an emoji" className="land grid grid-cols-6 sm:grid-cols-9 gap-2">
-      {FOOD_EMOJIS.map((emoji) => (
+const SHORT = 12;
+
+/** `short` starts with two rows, for screens where it isn't the main thing */
+export default function EmojiGrid({ value, onPick, short = false }: { value: string; onPick: (emoji: string) => void; short?: boolean }) {
+  const [all, setAll] = useState(!short);
+  const shown = all ? FOOD_EMOJIS : FOOD_EMOJIS.slice(0, SHORT);
+  const grid = (
+    <div role="group" aria-label="Pick an emoji" className={cn("land grid grid-cols-6 gap-2", all && "sm:grid-cols-9")}>
+      {shown.map((emoji) => (
         <button
           key={emoji}
           type="button"
@@ -17,6 +25,13 @@ export default function EmojiGrid({ value, onPick }: { value: string; onPick: (e
           {emoji}
         </button>
       ))}
+    </div>
+  );
+  if (all) return grid;
+  return (
+    <div>
+      {grid}
+      <button type="button" onClick={() => setAll(true)} className={textLink}>Show more</button>
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { Star } from "lucide-react";
 import { NoteBubble } from "@/components/dinner/Notes";
+import StarIcon from "@/components/StarIcon";
 import { chip, field, sectionHeading } from "@/components/styles";
 import { RATING_TAGS } from "@/lib/countdown";
 import { RATING_NOTE_LENGTH, type RatingAnswers, type RatingResults } from "@/lib/ratings";
@@ -12,7 +12,7 @@ function Stars({ name, value, onPick, big = false }: { name: string; value: numb
     <div role="group" aria-label={name} className={big ? "grid grid-cols-5 max-w-[320px]" : "flex"}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" aria-label={`${name}, ${n} ${n === 1 ? "star" : "stars"}`} aria-pressed={value === n} onClick={() => onPick(n)} className={`${big ? "h-16" : "w-11 h-11"} flex items-center justify-center rounded-xl hover:bg-snow transition-colors`}>
-          <Star aria-hidden="true" strokeWidth={1.6} className={`${big ? "w-11 h-11" : "w-7 h-7"} text-slate ${n <= value ? "fill-citrus" : "fill-white"}`} />
+          <StarIcon on={n <= value} className={big ? "w-11 h-11" : "w-7 h-7"} />
         </button>
       ))}
     </div>

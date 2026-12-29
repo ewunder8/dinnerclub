@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
-import { SUPPORTED_CITIES } from "@/lib/editorial";
+import { SUGGESTED_CITIES } from "@/lib/cities";
 import { FOOD_EMOJIS } from "@/lib/emojis";
 
 export default function OnboardingForm({
@@ -80,8 +80,8 @@ export default function OnboardingForm({
           className="w-full py-3 px-4 border border-slate/20 rounded-xl text-ink placeholder-ink-faint focus:outline-none focus:border-slate bg-surface"
         />
         <datalist id="city-suggestions">
-          {SUPPORTED_CITIES.map((c) => (
-            <option key={c} value={c.replace(/\b\w/g, (l) => l.toUpperCase())} />
+          {SUGGESTED_CITIES.map((c) => (
+            <option key={c} value={c} />
           ))}
         </datalist>
       </div>

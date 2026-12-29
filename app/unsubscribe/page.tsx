@@ -54,8 +54,8 @@ export default async function UnsubscribePage(props: {
             </p>
             <p className="text-sm text-ink-muted mt-2">
               Changed your mind? Turn them back on in{" "}
-              <Link href="/profile" className="text-ink underline">
-                your profile
+              <Link href="/profile/emails" className="text-ink underline">
+                your emails
               </Link>
               .
             </p>
@@ -65,7 +65,7 @@ export default async function UnsubscribePage(props: {
             <p className="text-3xl mb-4">✉️</p>
             <h1 className="font-semibold text-ink text-lg mb-2">Stop these emails?</h1>
             <p className="text-sm text-ink-muted mb-6">
-              <strong>{preference.label}</strong>: {preference.desc.charAt(0).toLowerCase() + preference.desc.slice(1)}. Your other emails stay on.
+              <strong>{preference.label}</strong>: {preference.desc.charAt(0).toLowerCase() + preference.desc.slice(1).replace(/\?$/, "")}. Your other emails stay on.
             </p>
             {failed && (
               <p role="alert" className="text-red-700 text-sm mb-4">That didn&apos;t save. Try again.</p>

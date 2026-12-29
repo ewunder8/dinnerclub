@@ -15,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import DashboardTop from "./DashboardTop";
 import Headlines from "./Headlines";
-import PlanDinnerButton from "./PlanDinnerButton";
+import PlanDinnerButton from "@/components/PlanDinnerButton";
 
 const INVITE_ERRORS: Record<string, string> = {
   invite_expired: "That invite link has expired or was replaced. Ask your friend to send you a new one.",

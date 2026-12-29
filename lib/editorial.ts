@@ -10,30 +10,6 @@ export type Article = {
   source: "eater" | "blockclub" | "resy";
 };
 
-// Cities suggested when someone types where they live or eat. Any other city
-// works too. Which ones have news is decided in lib/news.ts.
-export const SUPPORTED_CITIES = [
-  "chicago",
-  "los angeles",
-  "new york",
-  "san francisco",
-  "miami",
-  "austin",
-  "seattle",
-  "boston",
-  "washington dc",
-  "dallas",
-  "denver",
-  "las vegas",
-  "new orleans",
-  "philadelphia",
-  "atlanta",
-  "houston",
-  "nashville",
-  "portland",
-  "minneapolis",
-] as const;
-
 type Source = { key: Article["source"]; url: string };
 
 const SOURCES_BY_CITY: Record<NewsCity, Source[]> = {
