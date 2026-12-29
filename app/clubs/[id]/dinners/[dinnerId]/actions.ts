@@ -3,18 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { dateOnlyToTimestamp, formatInZone, formatTargetDay, validTimeZone } from "@/lib/timezone";
-import { sendReservationConfirmed, sendRatingPrompt, sendDinnerCancelled } from "@/lib/email";
+import { dateOnlyToTimestamp, validTimeZone } from "@/lib/timezone";
+import { emailBooked, emailCancelled, emailRatingPrompt } from "@/lib/dinner-emails";
 import { runInBackground } from "@/lib/background";
-import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 import type { Dinner } from "@/lib/supabase/database.types";
-
-function dinnerLabel(dinner: { title?: string | null; theme_cuisine?: string | null; theme_neighborhood?: string | null; theme_vibe?: string | null }) {
-  if (dinner.title) return dinner.title;
-  return [dinner.theme_cuisine, dinner.theme_neighborhood, dinner.theme_vibe]
-    .filter(Boolean)
-    .join(" · ") || "Dinner poll";
-}
 
 type Platform = NonNullable<Dinner["reservation_platform"]>;
 
@@ -140,7 +132,7 @@ export async function lockRsvps({ dinnerId }: { dinnerId: string }): Promise<{ e
 
   if (error) return { error: "Failed to lock RSVPs." };
 
-  runInBackground(sendOneOffConfirmedEmails({ dinnerId, dinner }));
+  runInBackground(emailBooked(dinnerId));
   return {};
 }
 
@@ -164,7 +156,7 @@ export async function cancelOneOffDinner({ dinnerId }: { dinnerId: string }): Pr
     .eq("id", dinnerId);
 
   if (error) return { error: "Failed to cancel dinner." };
-  runInBackground(sendOneOffCancellationEmails({ dinnerId, dinner }));
+  runInBackground(emailCancelled(dinnerId, user.id));
   return {};
 }
 
@@ -192,157 +184,8 @@ export async function markOneOffCompleted({ dinnerId }: { dinnerId: string }): P
 
   if (error) return { error: "Failed to mark dinner as completed." };
 
-  runInBackground(sendOneOffRatingPromptEmails({ dinnerId, dinner }));
+  runInBackground(emailRatingPrompt(dinnerId));
   return {};
-}
-
-async function sendOneOffRatingPromptEmails({
-  dinnerId,
-  dinner,
-}: {
-  dinnerId: string;
-  dinner: {
-    title: string | null;
-    winning_restaurant_place_id: string | null;
-    reservation_datetime: string | null;
-    target_date: string | null;
-    timezone: string | null;
-  };
-}) {
-  const supabase = await createClient();
-
-  const [{ data: rsvps }, { data: restaurant }] = await Promise.all([
-    createAdminClient()
-      .from("rsvps")
-      .select("users ( id, email, email_notifications )")
-      .eq("dinner_id", dinnerId)
-      .eq("status", "going"),
-    dinner.winning_restaurant_place_id
-      ? supabase.from("restaurant_cache").select("name").eq("place_id", dinner.winning_restaurant_place_id).single()
-      : Promise.resolve({ data: null }),
-  ]);
-
-  if (!rsvps || !restaurant) return;
-
-  const ratingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dinners/${dinnerId}`;
-  const dinnerName = dinner.title ?? "Dinner";
-  const dateIso = dinner.reservation_datetime ?? dinner.target_date;
-  const dinnerDate = formatInZone(dateIso ?? new Date().toISOString(), dinner.timezone, { month: "long", day: "numeric" });
-
-  type RsvpRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligible = (rsvps as RsvpRow[]).filter(
-    (r) => r.users?.email && r.users.email_notifications?.rating_prompt !== false
-  );
-
-  await Promise.allSettled(
-    eligible.map((r) =>
-      sendRatingPrompt({
-        to: r.users.email,
-        restaurantName: restaurant.name,
-        dinnerName,
-        dinnerDate,
-        ratingUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(r.users.id, "rating_prompt"),
-      })
-    )
-  );
-}
-
-async function sendOneOffConfirmedEmails({
-  dinnerId,
-  dinner,
-}: {
-  dinnerId: string;
-  dinner: {
-    title: string | null;
-    winning_restaurant_place_id: string | null;
-    target_date: string | null;
-    timezone: string | null;
-  };
-}) {
-  const supabase = await createClient();
-
-  const [{ data: rsvps }, { data: restaurant }] = await Promise.all([
-    createAdminClient()
-      .from("rsvps")
-      .select("users ( id, email, email_notifications )")
-      .eq("dinner_id", dinnerId)
-      .eq("status", "going"),
-    dinner.winning_restaurant_place_id
-      ? supabase.from("restaurant_cache").select("name, address").eq("place_id", dinner.winning_restaurant_place_id).single()
-      : Promise.resolve({ data: null }),
-  ]);
-
-  if (!rsvps?.length) return;
-
-  const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dinners/${dinnerId}`;
-  const restaurantName = restaurant?.name ?? "your dinner";
-  const restaurantAddress = restaurant?.address ?? "";
-  const dateIso = dinner.target_date;
-  const dinnerDate = dateIso
-    ? formatInZone(dateIso, dinner.timezone, { weekday: "long", month: "long", day: "numeric" })
-    : "TBD";
-  const dinnerTime = dateIso
-    ? formatInZone(dateIso, dinner.timezone, { hour: "numeric", minute: "2-digit" })
-    : "TBD";
-
-  type RsvpRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligible = (rsvps as RsvpRow[]).filter(
-    (r) => r.users?.email && r.users.email_notifications?.reservation_confirmed !== false
-  );
-
-  await Promise.allSettled(
-    eligible.map((r) =>
-      sendReservationConfirmed({
-        to: r.users.email,
-        restaurantName,
-        restaurantAddress,
-        dinnerDate,
-        dinnerTime,
-        partySize: eligible.length,
-        dinnerUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(r.users.id, "reservation_confirmed"),
-      })
-    )
-  );
-}
-
-async function sendOneOffCancellationEmails({
-  dinnerId,
-  dinner,
-}: {
-  dinnerId: string;
-  dinner: { title: string | null };
-}) {
-  const supabase = await createClient();
-
-  const { data: rsvps } = await createAdminClient()
-    .from("rsvps")
-    .select("users ( id, email, email_notifications )")
-    .eq("dinner_id", dinnerId)
-    .in("status", ["going", "maybe"]);
-
-  if (!rsvps?.length) return;
-
-  const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dinners/${dinnerId}`;
-  const dinnerName = dinner.title ?? "Dinner";
-
-  type RsvpRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligible = (rsvps as RsvpRow[]).filter(
-    (r) => r.users?.email && r.users.email_notifications?.dinner_cancelled !== false
-  );
-
-  await Promise.allSettled(
-    eligible.map((r) =>
-      sendDinnerCancelled({
-        to: r.users.email,
-        clubName: "your group",
-        dinnerName,
-        clubUrl: dinnerUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(r.users.id, "dinner_cancelled"),
-      })
-    )
-  );
 }
 
 export async function addDinnerComment({ dinnerId, body }: { dinnerId: string; body: string }): Promise<{ error?: string }> {
@@ -487,67 +330,8 @@ export async function confirmReservation({
   if (updateError) throw new Error(updateError.message);
 
   // Fire emails in the background — don't block the response
-  runInBackground(sendConfirmationEmails({ dinnerId, clubId: dinner.club_id, reservationDatetime, timezone, partySize, winningPlaceId }));
+  runInBackground(emailBooked(dinnerId));
 }
-
-async function sendConfirmationEmails({
-  dinnerId,
-  clubId,
-  reservationDatetime,
-  timezone,
-  partySize,
-  winningPlaceId,
-}: {
-  dinnerId: string;
-  clubId: string;
-  reservationDatetime: string;
-  timezone: string | null;
-  partySize: number;
-  winningPlaceId: string | null;
-}) {
-  const supabase = await createClient();
-
-  const [{ data: members }, { data: restaurant }] = await Promise.all([
-    createAdminClient()
-      .from("club_members")
-      .select("users ( id, email, email_notifications )")
-      .eq("club_id", clubId),
-    winningPlaceId
-      ? supabase
-          .from("restaurant_cache")
-          .select("name, address")
-          .eq("place_id", winningPlaceId)
-          .single()
-      : Promise.resolve({ data: null }),
-  ]);
-
-  if (!restaurant || !members) return;
-
-  const dinnerDate = formatInZone(reservationDatetime, timezone, { weekday: "long", month: "long", day: "numeric" });
-  const dinnerTime = formatInZone(reservationDatetime, timezone, { hour: "numeric", minute: "2-digit" });
-  const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
-
-  type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligibleMembers = (members as MemberRow[])
-    .filter((m) => m.users?.email_notifications?.reservation_confirmed !== false);
-
-  await Promise.allSettled(
-    eligibleMembers.map((m) =>
-      sendReservationConfirmed({
-        to: m.users.email,
-        restaurantName: restaurant.name,
-        dinnerDate,
-        dinnerTime,
-        partySize,
-        restaurantAddress: restaurant.address ?? "",
-        dinnerUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "reservation_confirmed"),
-      })
-    )
-  );
-}
-
-// ─── Open voting ──────────────────────────────────────────────
 
 export async function markCompleted({ dinnerId }: { dinnerId: string }) {
   const supabase = await createClient();
@@ -575,49 +359,7 @@ export async function markCompleted({ dinnerId }: { dinnerId: string }) {
   if (updateError) throw new Error(updateError.message);
 
   // TODO: cron — ideally fire rating prompt email 2 hours after dinner, not at mark-completed time
-  runInBackground(sendRatingPromptEmails({ dinnerId, clubId: dinner.club_id }));
-}
-
-async function sendRatingPromptEmails({ dinnerId, clubId }: { dinnerId: string; clubId: string }) {
-  const supabase = await createClient();
-
-  const { data: dinner } = await supabase
-    .from("dinners")
-    .select("winning_restaurant_place_id, reservation_datetime, timezone, title, theme_cuisine, theme_neighborhood, theme_vibe")
-    .eq("id", dinnerId)
-    .single();
-
-  if (!dinner) return;
-
-  const [{ data: members }, { data: restaurant }] = await Promise.all([
-    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
-    dinner.winning_restaurant_place_id
-      ? supabase.from("restaurant_cache").select("name").eq("place_id", dinner.winning_restaurant_place_id).single()
-      : Promise.resolve({ data: null }),
-  ]);
-
-  if (!members || !restaurant) return;
-
-  const ratingUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
-  const name = dinnerLabel(dinner);
-  const dinnerDate = formatInZone(dinner.reservation_datetime ?? new Date().toISOString(), dinner.timezone, { month: "long", day: "numeric" });
-
-  type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligibleMembers = (members as MemberRow[])
-    .filter((m) => m.users?.email_notifications?.rating_prompt !== false);
-
-  await Promise.allSettled(
-    eligibleMembers.map((m) =>
-      sendRatingPrompt({
-        to: m.users.email,
-        restaurantName: restaurant.name,
-        dinnerName: name,
-        dinnerDate,
-        ratingUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "rating_prompt"),
-      })
-    )
-  );
+  runInBackground(emailRatingPrompt(dinnerId));
 }
 
 async function getIsCohost(dinnerId: string, userId: string, supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
@@ -807,44 +549,6 @@ export async function cancelDinner({ dinnerId }: { dinnerId: string }): Promise<
 
   if (updateError) return { error: updateError.message };
 
-  runInBackground(sendCancellationEmails({ dinnerId, clubId: dinner.club_id, dinner }));
+  runInBackground(emailCancelled(dinnerId, user.id));
   return {};
 }
-
-async function sendCancellationEmails({
-  clubId,
-  dinner,
-}: {
-  dinnerId: string;
-  clubId: string;
-  dinner: { title?: string | null; theme_cuisine?: string | null; theme_neighborhood?: string | null; theme_vibe?: string | null };
-}) {
-  const supabase = await createClient();
-
-  const [{ data: members }, { data: club }] = await Promise.all([
-    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
-    supabase.from("clubs").select("name").eq("id", clubId).single(),
-  ]);
-
-  if (!members || !club) return;
-
-  const dinnerName = dinnerLabel(dinner);
-  const clubUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`;
-
-  type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligibleMembers = (members as MemberRow[])
-    .filter((m) => m.users?.email_notifications?.dinner_cancelled !== false);
-
-  await Promise.allSettled(
-    eligibleMembers.map((m) =>
-      sendDinnerCancelled({
-        to: m.users.email,
-        clubName: club.name,
-        dinnerName,
-        clubUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "dinner_cancelled"),
-      })
-    )
-  );
-}
-

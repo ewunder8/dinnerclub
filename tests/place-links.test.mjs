@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { googleMapsUrl, safeBeliUrl } from "../lib/place-links.ts";
+import { googleMapsUrl, safeBeliUrl, directionsUrl } from "../lib/place-links.ts";
 
 test("Google Maps links open the exact restaurant", () => {
   assert.equal(googleMapsUrl("Bob & Ann's", "ChIJ_1"),
@@ -14,4 +14,11 @@ test("only real Beli addresses count as Beli links", () => {
     "https://beliapp.co.evil.com/r/1", "https://beliapp.co@evil.com/r/1"]) {
     assert.equal(safeBeliUrl(bad), null);
   }
+});
+
+test("directions go to the exact place, whatever its name", () => {
+  assert.equal(
+    directionsUrl("Tom & Jerry's", "abc 1"),
+    "https://www.google.com/maps/dir/?api=1&destination=Tom%20%26%20Jerry's&destination_place_id=abc%201"
+  );
 });

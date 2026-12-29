@@ -1,12 +1,11 @@
 "use server";
 
 import { runInBackground } from "@/lib/background";
-import { sendDinnerPollCreated } from "@/lib/email";
+import { emailNewDinner } from "@/lib/dinner-emails";
 import { dinnerName, nightsProblem } from "@/lib/nights";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { validTimeZone } from "@/lib/timezone";
-import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
 
 const FAILED = "Your dinner wasn't sent. Try again.";
 const MAX_PLACES = 20;
@@ -62,7 +61,7 @@ export async function sendDinner({ clubId, nights, placeIds, timeZone }: NewDinn
     return { error: FAILED };
   }
 
-  runInBackground(emailClub({ dinnerId: dinner.id, clubId, hostId: user.id, clubName: membership.clubs?.name ?? "your club", title }));
+  runInBackground(emailNewDinner(dinner.id, user.id));
   return { dinnerId: dinner.id };
 }
 
@@ -95,33 +94,4 @@ async function saveNightsAndPlaces(
       .insert(placeIds.map((placeId) => ({ dinner_id: dinnerId, place_id: placeId, suggested_by: userId })))
       .throwOnError();
   }
-}
-
-/** Everyone but the host, who doesn't need telling */
-async function emailClub({ dinnerId, clubId, hostId, clubName, title }: {
-  dinnerId: string; clubId: string; hostId: string; clubName: string; title: string;
-}): Promise<void> {
-  const { data: members } = await createAdminClient()
-    .from("club_members")
-    .select("users ( id, email, email_notifications )")
-    .eq("club_id", clubId)
-    .neq("user_id", hostId);
-
-  const people = (members ?? []).flatMap(({ users }) => {
-    const settings = users?.email_notifications as Record<string, boolean> | null | undefined;
-    return users?.email && settings?.voting_open !== false ? [users] : [];
-  });
-
-  await Promise.allSettled(
-    people.map((person) =>
-      sendDinnerPollCreated({
-        to: person.email,
-        clubName,
-        dinnerName: title,
-        dinnerTheme: "No theme set",
-        pollUrl: `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`,
-        unsubscribeUrl: generateUnsubscribeUrl(person.id, "voting_open"),
-      })
-    )
-  );
 }

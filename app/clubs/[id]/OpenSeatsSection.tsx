@@ -382,7 +382,7 @@ export default function OpenSeatsSection({ clubId, userId, clubCity, openSeats }
   const displaySeats = [...activeSeats, ...closedSeats].slice(0, 10);
 
   return (
-    <section className="bg-white border border-black/8 rounded-2xl overflow-hidden">
+    <section id="spare-seats" className="bg-white border border-black/8 rounded-2xl overflow-hidden">
       <div className="px-5 py-3 border-b border-black/5 flex items-center justify-between">
         <div>
           <h3 className="text-xs font-bold text-ink-muted uppercase tracking-widest">

@@ -4,13 +4,11 @@
 import { runInBackground } from "@/lib/background";
 import { visitDinner } from "@/lib/dinner-host";
 import { loadNightPoll, saveNightAnswers } from "@/lib/dinner-nights";
-import { sendDateLocked, sendRestaurantPicked } from "@/lib/email";
+import { emailNightSet, emailPlacePicked } from "@/lib/dinner-emails";
 import { todayIn, type NightAnswers } from "@/lib/nights";
 import { canSuggest } from "@/lib/poll";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
-import { dateOnlyToTimestamp, formatTargetDay } from "@/lib/timezone";
-import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
+import { dateOnlyToTimestamp } from "@/lib/timezone";
 
 type Result = { error?: string };
 
@@ -38,7 +36,7 @@ export async function answerNights({ dinnerId, answers }: { dinnerId: string; an
 export async function lockDate({ dinnerId, date }: { dinnerId: string; date: string }): Promise<Result> {
   const visit = await visitDinner(dinnerId);
   if ("error" in visit) return visit;
-  const { supabase, dinner, isHost } = visit;
+  const { supabase, userId, dinner, isHost } = visit;
   if (!isHost || !dinner.club_id) return { error: "Only the dinner's hosts can pick the night." };
 
   const poll = await loadNightPoll(supabase, dinnerId);
@@ -60,7 +58,7 @@ export async function lockDate({ dinnerId, date }: { dinnerId: string; date: str
   const { error: closeError } = await createAdminClient().from("availability_polls").update({ status: "closed" }).eq("id", poll.id);
   if (closeError) console.error("Couldn't close a night poll:", closeError.message);
 
-  runInBackground(sendDateLockedEmails({ dinnerId, clubId: dinner.club_id, date }));
+  runInBackground(emailNightSet(dinnerId, userId));
   return {};
 }
 
@@ -110,7 +108,7 @@ export async function removeSuggestion({ dinnerId, optionId }: { dinnerId: strin
 export async function lockRestaurant({ dinnerId, placeId }: { dinnerId: string; placeId: string }): Promise<Result> {
   const visit = await visitDinner(dinnerId);
   if ("error" in visit) return visit;
-  const { supabase, dinner, isHost } = visit;
+  const { supabase, userId, dinner, isHost } = visit;
   if (!isHost || !dinner.club_id) return { error: "Only the dinner's hosts can pick the place." };
 
   const { data: options } = await supabase
@@ -127,76 +125,6 @@ export async function lockRestaurant({ dinnerId, placeId }: { dinnerId: string; 
   if (error) return { error: NOT_SAVED };
   if (locked.length === 0) return { error: "Another host already picked the place." };
 
-  runInBackground(sendRestaurantPickedEmails({ dinnerId, clubId: dinner.club_id, placeId }));
+  runInBackground(emailPlacePicked(dinnerId, userId));
   return {};
-}
-
-async function sendDateLockedEmails({ dinnerId, clubId, date }: { dinnerId: string; clubId: string; date: string }) {
-  const supabase = await createClient();
-
-  const [{ data: dinner }, { data: club }, { data: members }] = await Promise.all([
-    supabase.from("dinners").select("title").eq("id", dinnerId).single(),
-    supabase.from("clubs").select("name").eq("id", clubId).single(),
-    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
-  ]);
-
-  if (!dinner || !club || !members) return;
-
-  const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
-  const dinnerName = dinner.title ?? "Dinner";
-  const lockedDate = formatTargetDay(date, { weekday: "long", month: "long", day: "numeric" });
-
-  type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligibleMembers = (members as MemberRow[])
-    .filter((m) => m.users?.email_notifications?.voting_open !== false);
-
-  await Promise.allSettled(
-    eligibleMembers.map((m) =>
-      sendDateLocked({
-        to: m.users.email,
-        clubName: club.name,
-        dinnerName,
-        lockedDate,
-        dinnerUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "voting_open"),
-      })
-    )
-  );
-}
-
-async function sendRestaurantPickedEmails({ dinnerId, clubId, placeId }: { dinnerId: string; clubId: string; placeId: string }) {
-  const supabase = await createClient();
-
-  const [{ data: dinner }, { data: club }, { data: members }, { data: restaurant }] = await Promise.all([
-    supabase.from("dinners").select("title, target_date").eq("id", dinnerId).single(),
-    supabase.from("clubs").select("name").eq("id", clubId).single(),
-    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
-    supabase.from("restaurant_cache").select("name").eq("place_id", placeId).single(),
-  ]);
-
-  if (!dinner || !club || !members || !restaurant) return;
-
-  const dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}/dinners/${dinnerId}`;
-  const dinnerName = dinner.title ?? "Dinner";
-  const lockedDate = dinner.target_date
-    ? formatTargetDay(dinner.target_date, { weekday: "long", month: "long", day: "numeric" })
-    : "TBD";
-
-  type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-  const eligibleMembers = (members as MemberRow[])
-    .filter((m) => m.users?.email_notifications?.restaurant_picked !== false);
-
-  await Promise.allSettled(
-    eligibleMembers.map((m) =>
-      sendRestaurantPicked({
-        to: m.users.email,
-        clubName: club.name,
-        dinnerName,
-        restaurantName: restaurant.name,
-        lockedDate,
-        dinnerUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "restaurant_picked"),
-      })
-    )
-  );
 }

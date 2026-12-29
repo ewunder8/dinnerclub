@@ -1,6 +1,8 @@
 "use server";
 
 import { sendInviteToClub } from "@/lib/email";
+import { firstName } from "@/lib/member-name";
+import { getInviteExpiryLabel } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -34,27 +36,24 @@ export async function emailInvite({ to, token }: { to: string; token: string }) 
     .maybeSingle();
   if (!membership) throw new Error("Not authorized");
 
-  // Derive club + inviter names server-side (never trust client-supplied values)
-  const [{ data: club }, { data: inviter }] = await Promise.all([
-    supabase.from("clubs").select("name").eq("id", invite.club_id).single<{ name: string }>(),
-    supabase.from("users").select("name").eq("id", user.id).single<{ name: string | null }>(),
+  // Everything in the email comes from the database (never trust client-supplied values)
+  const [{ data: club }, { data: inviter }, { count }] = await Promise.all([
+    supabase.from("clubs").select("name, emoji, city, color").eq("id", invite.club_id).single(),
+    supabase.from("users").select("name, email").eq("id", user.id).single(),
+    supabase.from("club_members").select("id", { count: "exact", head: true }).eq("club_id", invite.club_id),
   ]);
   if (!club) throw new Error("Club not found");
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://dinnerclub.app";
-  const inviteUrl = `${baseUrl}/join/${token}`;
-
   // Store the invited email so it appears on their dashboard
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (supabase.from("invite_links") as any)
-    .update({ invited_email: email })
-    .eq("token", token);
+  await supabase.from("invite_links").update({ invited_email: email }).eq("token", token);
 
-  await sendInviteToClub({
-    to: email,
-    inviterName: inviter?.name ?? "A friend",
-    clubName: club.name,
-    inviteUrl,
+  await sendInviteToClub(email, {
+    inviterName: firstName(inviter),
+    club,
+    memberCount: count ?? 1,
+    city: club.city,
+    worksUntil: getInviteExpiryLabel(invite.expires_at),
+    url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://dinnerclub.app"}/join/${token}`,
   });
 }
 

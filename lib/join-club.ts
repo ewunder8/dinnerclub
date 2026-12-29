@@ -1,6 +1,7 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
 import { runInBackground } from "@/lib/background";
 import { sendMemberJoined } from "@/lib/email";
+import { firstName } from "@/lib/member-name";
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
@@ -46,9 +47,10 @@ export async function joinClubFromInvite(
 }
 
 async function notifyOwner(admin: AdminClient, { clubId, userId }: { clubId: string; userId: string }) {
-  const [{ data: club }, { data: newMember }] = await Promise.all([
-    admin.from("clubs").select("name, owner_id").eq("id", clubId).single(),
-    admin.from("users").select("name").eq("id", userId).single(),
+  const [{ data: club }, { data: newMember }, { count }] = await Promise.all([
+    admin.from("clubs").select("name, emoji, color, owner_id").eq("id", clubId).single(),
+    admin.from("users").select("name, email").eq("id", userId).single(),
+    admin.from("club_members").select("id", { count: "exact", head: true }).eq("club_id", clubId),
   ]);
 
   // Don't notify owners about themselves
@@ -57,10 +59,10 @@ async function notifyOwner(admin: AdminClient, { clubId, userId }: { clubId: str
   const { data: owner } = await admin.from("users").select("email").eq("id", club.owner_id).single();
   if (!owner?.email) return;
 
-  await sendMemberJoined({
-    to: owner.email,
-    memberName: newMember?.name || "Someone",
-    clubName: club.name,
-    clubUrl: `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`,
+  await sendMemberJoined(owner.email, {
+    memberName: firstName(newMember),
+    club,
+    memberCount: count ?? 2,
+    url: `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`,
   });
 }

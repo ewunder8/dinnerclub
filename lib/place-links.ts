@@ -4,6 +4,10 @@ export function googleMapsUrl(name: string, placeId: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}&query_place_id=${encodeURIComponent(placeId)}`;
 }
 
+export function directionsUrl(name: string, placeId: string): string {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(name)}&destination_place_id=${encodeURIComponent(placeId)}`;
+}
+
 const BELI_HOSTS = ["beliapp.co", "beliapp.com"];
 
 /** A saved Beli link, or null if it goes anywhere else. Anyone signed in can save one. */

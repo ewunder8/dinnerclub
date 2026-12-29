@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendDinnerReminder } from "@/lib/email";
-import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
-import { formatInZone, isTomorrowInZone } from "@/lib/timezone";
+import { emailReminder } from "@/lib/dinner-emails";
+import { isTomorrowInZone } from "@/lib/timezone";
 
 // Constant-time comparison to prevent timing attacks on the cron secret
 function isAuthorized(authHeader: string | null): boolean {
@@ -34,7 +33,7 @@ export async function GET(request: Request) {
   // "Tomorrow" depends on each dinner's time zone, and always falls within the next 48 hours
   const { data: candidates, error } = await supabase
     .from("dinners")
-    .select("id, club_id, reservation_datetime, timezone, winning_restaurant_place_id")
+    .select("id, reservation_datetime, timezone")
     .eq("status", "confirmed")
     .gt("reservation_datetime", now.toISOString())
     .lt("reservation_datetime", new Date(now.getTime() + TWO_DAYS_MS).toISOString());
@@ -46,69 +45,19 @@ export async function GET(request: Request) {
 
   const dinners = (candidates ?? []).filter((d) => isTomorrowInZone(d.reservation_datetime!, d.timezone, now));
 
+  const results = await Promise.allSettled(dinners.map((dinner) => emailReminder(dinner.id)));
+
   let sent = 0;
   let failed = 0;
-
-  await Promise.allSettled(
-    dinners.map(async (dinner) => {
-      if (!dinner.winning_restaurant_place_id) return;
-
-      const { data: restaurant } = await supabase
-        .from("restaurant_cache")
-        .select("name, address")
-        .eq("place_id", dinner.winning_restaurant_place_id)
-        .single();
-
-      if (!restaurant) return;
-
-      const dinnerTime = formatInZone(dinner.reservation_datetime!, dinner.timezone, { hour: "numeric", minute: "2-digit" });
-
-      type RecipientRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-      let recipients: RecipientRow[] = [];
-      let dinnerUrl: string;
-
-      if (dinner.club_id) {
-        // Club dinner — notify all club members
-        dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${dinner.club_id}/dinners/${dinner.id}`;
-        const { data: members } = await supabase
-          .from("club_members")
-          .select("users ( id, email, email_notifications )")
-          .eq("club_id", dinner.club_id);
-        recipients = (members ?? []) as RecipientRow[];
-      } else {
-        // One-off dinner — notify RSVPed guests
-        dinnerUrl = `${process.env.NEXT_PUBLIC_APP_URL}/dinners/${dinner.id}`;
-        const { data: rsvps } = await supabase
-          .from("rsvps")
-          .select("users ( id, email, email_notifications )")
-          .eq("dinner_id", dinner.id)
-          .eq("status", "going");
-        recipients = (rsvps ?? []) as RecipientRow[];
-      }
-
-      const eligible = recipients.filter(
-        (r) => r.users?.email && r.users.email_notifications?.dinner_reminder !== false
-      );
-
-      const results = await Promise.allSettled(
-        eligible.map((r) =>
-          sendDinnerReminder({
-            to: r.users.email,
-            restaurantName: restaurant.name,
-            dinnerTime,
-            restaurantAddress: restaurant.address ?? "",
-            dinnerUrl,
-            unsubscribeUrl: generateUnsubscribeUrl(r.users.id, "dinner_reminder"),
-          })
-        )
-      );
-
-      for (const result of results) {
-        if (result.status === "fulfilled") sent++;
-        else failed++;
-      }
-    })
-  );
+  for (const result of results) {
+    if (result.status === "fulfilled") {
+      sent += result.value.sent;
+      failed += result.value.failed;
+    } else {
+      failed++;
+      console.error("Dinner reminder: a dinner's emails failed", result.reason);
+    }
+  }
 
   return NextResponse.json({ sent, failed });
 }

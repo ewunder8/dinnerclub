@@ -1,26 +1,9 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  sendOpenSeatPosted,
-  sendSeatRequestReceived,
-  sendSeatRequestResponse,
-} from "@/lib/email";
+import { emailSeatAnswer, emailSeatsOffered, emailSeatWanted } from "@/lib/seat-emails";
 import { runInBackground } from "@/lib/background";
-import { generateUnsubscribeUrl } from "@/lib/unsubscribe";
-import { formatInZone, validTimeZone } from "@/lib/timezone";
-
-function formatDateTime(iso: string, timeZone: string | null) {
-  return (
-    formatInZone(iso, timeZone, { weekday: "short", month: "short", day: "numeric" }) +
-    " at " +
-    formatInZone(iso, timeZone, { hour: "numeric", minute: "2-digit" })
-  );
-}
-
-type MemberRow = { users: { id: string; email: string; email_notifications: Record<string, boolean> | null } };
-
+import { validTimeZone } from "@/lib/timezone";
 
 export async function postOpenSeat({
   clubId,
@@ -41,7 +24,7 @@ export async function postOpenSeat({
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated." };
 
-  const { error: insertError } = await supabase.from("open_seats").insert({
+  const { data: seat, error: insertError } = await supabase.from("open_seats").insert({
     club_id: clubId,
     created_by: user.id,
     restaurant_name: restaurantName,
@@ -49,61 +32,14 @@ export async function postOpenSeat({
     timezone: validTimeZone(timezone),
     seats_available: seatsAvailable,
     note,
-  });
+  }).select("id").single();
 
-  if (insertError) return { error: "Failed to post. Try again." };
+  if (insertError || !seat) return { error: "Failed to post. Try again." };
 
   // Send notifications to club members (fire-and-forget)
-  runInBackground(sendOpenSeatNotifications({ clubId, posterId: user.id, restaurantName, reservationDatetime, timezone, note }));
+  runInBackground(emailSeatsOffered(seat.id));
 
   return {};
-}
-
-async function sendOpenSeatNotifications({
-  clubId,
-  posterId,
-  restaurantName,
-  reservationDatetime,
-  timezone,
-  note,
-}: {
-  clubId: string;
-  posterId: string;
-  restaurantName: string;
-  reservationDatetime: string;
-  timezone: string | null;
-  note: string | null;
-}) {
-  const supabase = await createClient();
-
-  const [{ data: members }, { data: poster }] = await Promise.all([
-    createAdminClient().from("club_members").select("users ( id, email, email_notifications )").eq("club_id", clubId),
-    supabase.from("users").select("name, email").eq("id", posterId).single(),
-  ]);
-
-  if (!members || !poster) return;
-
-  const clubUrl = `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${clubId}`;
-  const dateTime = formatDateTime(reservationDatetime, timezone);
-  const posterName = poster.name || poster.email.split("@")[0];
-
-  const recipients = (members as MemberRow[]).filter(
-    (m) => m.users.id !== posterId && m.users.email_notifications?.open_seat_posted !== false
-  );
-
-  await Promise.allSettled(
-    recipients.map((m) =>
-      sendOpenSeatPosted({
-        to: m.users.email,
-        posterName,
-        restaurantName,
-        dateTime,
-        note,
-        clubUrl,
-        unsubscribeUrl: generateUnsubscribeUrl(m.users.id, "open_seat_posted"),
-      })
-    )
-  );
 }
 
 export async function requestSeat({
@@ -122,46 +58,9 @@ export async function requestSeat({
   if (insertError) return { error: "Couldn't send request." };
 
   // Notify seat poster (fire-and-forget)
-  runInBackground(sendRequestReceivedNotification({ seatId, requesterId: user.id }));
+  runInBackground(emailSeatWanted(seatId, user.id));
 
   return {};
-}
-
-async function sendRequestReceivedNotification({
-  seatId,
-  requesterId,
-}: {
-  seatId: string;
-  requesterId: string;
-}) {
-  const supabase = await createClient();
-
-  const [{ data: seat }, { data: requester }] = await Promise.all([
-    supabase.from("open_seats").select("created_by, restaurant_name, reservation_datetime, timezone").eq("id", seatId).single(),
-    supabase.from("users").select("name, email").eq("id", requesterId).single(),
-  ]);
-
-  if (!seat || !requester) return;
-
-  const { data: poster } = await createAdminClient()
-    .from("users")
-    .select("email, email_notifications")
-    .eq("id", seat.created_by)
-    .single();
-
-  if (!poster || poster.email_notifications?.open_seat_update === false) return;
-
-  const clubUrl = `${process.env.NEXT_PUBLIC_APP_URL}`;
-  const requesterName = requester.name || requester.email.split("@")[0];
-
-  await sendSeatRequestReceived({
-    to: poster.email,
-    requesterName,
-    restaurantName: seat.restaurant_name,
-    dateTime: formatDateTime(seat.reservation_datetime, seat.timezone),
-    clubUrl,
-    unsubscribeUrl: generateUnsubscribeUrl(seat.created_by, "open_seat_update"),
-  });
 }
 
 export async function respondToSeatRequest({
@@ -198,44 +97,7 @@ export async function respondToSeatRequest({
   }
 
   // Notify requester (fire-and-forget)
-  runInBackground(sendRequestResponseNotification({ requestId, confirmed: newStatus === "confirmed" }));
+  runInBackground(emailSeatAnswer(requestId));
 
   return {};
-}
-
-async function sendRequestResponseNotification({
-  requestId,
-  confirmed,
-}: {
-  requestId: string;
-  confirmed: boolean;
-}) {
-  const supabase = await createClient();
-
-  const { data: req } = await supabase
-    .from("open_seat_requests")
-    .select("user_id, open_seats ( restaurant_name, reservation_datetime, timezone, club_id )")
-    .eq("id", requestId)
-    .single();
-
-  if (!req) return;
-
-  const { data: requester } = await createAdminClient()
-    .from("users")
-    .select("email, email_notifications")
-    .eq("id", req.user_id)
-    .single();
-
-  if (!requester || requester.email_notifications?.open_seat_update === false) return;
-
-  const seat = req.open_seats as unknown as { restaurant_name: string; reservation_datetime: string; timezone: string | null; club_id: string };
-
-  await sendSeatRequestResponse({
-    to: requester.email,
-    confirmed,
-    restaurantName: seat.restaurant_name,
-    dateTime: formatDateTime(seat.reservation_datetime, seat.timezone),
-    clubUrl: `${process.env.NEXT_PUBLIC_APP_URL}/clubs/${seat.club_id}`,
-    unsubscribeUrl: generateUnsubscribeUrl(req.user_id, "open_seat_update"),
-  });
 }
