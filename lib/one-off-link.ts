@@ -19,7 +19,7 @@ export function oneOffLinkState({
   isGuest,
   now,
 }: {
-  invite: { status: string; expires_at: string } | null;
+  invite: { status: string } | null;
   dinner: { status: string; target_date: string | null } | null;
   /** Hosting, or already answered, whether yes or no */
   isGuest: boolean;
@@ -32,7 +32,8 @@ export function oneOffLinkState({
   if (dinner.status === "completed" || isOver) return "past";
   // A confirmed one-off is one whose host closed the guest list
   if (dinner.status === "confirmed") return "closed";
-  if (invite.status !== "active" || new Date(invite.expires_at) < now) return "expired";
+  // Not its end date: the host has no way to renew it, and the dinner itself ends it
+  if (invite.status !== "active") return "expired";
   return "ask";
 }
 

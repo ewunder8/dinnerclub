@@ -218,11 +218,11 @@ export async function addDinnerComment({ dinnerId, body }: { dinnerId: string; b
   return error ? { error: NOT_SAVED } : {};
 }
 
-/** Your own only: the access rules see to that too. */
+/** Your own only. Uses the admin client, because the access rules quietly keep the notes on a one-off. */
 export async function deleteDinnerComment({ commentId }: { commentId: string }): Promise<Result> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: SIGNED_OUT };
-  const { error } = await supabase.from("dinner_comments").delete().eq("id", commentId).eq("user_id", user.id);
-  return error ? { error: NOT_SAVED } : {};
+  const { data: gone, error } = await createAdminClient().from("dinner_comments").delete().eq("id", commentId).eq("user_id", user.id).select("id");
+  return error || gone.length === 0 ? { error: NOT_SAVED } : {};
 }

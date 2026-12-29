@@ -36,8 +36,11 @@ test("a dinner is over six hours after it starts, even if nobody finished it", (
   assert.equal(state({ dinner: { status: "confirmed", target_date: "2027-01-05T11:59:00Z" } }), "past");
 });
 
-test("expired or switched-off links say so, but a cancelled dinner matters more", () => {
-  assert.equal(state({ invite: { ...invite, expires_at: "2027-01-05T17:59:00Z" } }), "expired");
+test("the link works until the dinner, however long ago it was made", () => {
+  assert.equal(state({ invite: { ...invite, expires_at: "2027-01-01T00:00:00Z" } }), "ask");
+});
+
+test("switched-off links say so, but a cancelled dinner matters more", () => {
   assert.equal(state({ invite: { ...invite, status: "revoked" } }), "expired");
   assert.equal(state({ invite: { ...invite, status: "revoked" }, dinner: { ...dinner, status: "cancelled" } }), "cancelled");
 });

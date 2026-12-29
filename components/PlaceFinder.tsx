@@ -49,6 +49,8 @@ export default function PlaceFinder({ wishlist, ideasFrom = "From the club wishl
           placeholder="Name or type of food"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          // Results load by themselves. Enter would send the form around this with the last place picked
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
           className="flex-1 min-w-0 h-12 bg-transparent text-[17px] text-ink placeholder-ink-faint focus:outline-none"
         />
       </label>

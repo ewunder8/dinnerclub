@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
 import type { DashboardClub, DashboardDinner, DashboardInvite, DashboardSeat } from "@/lib/dashboard";
-import { hasAnsweredNights } from "@/lib/dashboard";
+import { countedVoters, hasAnsweredNights } from "@/lib/dashboard";
 import { hostFirstName } from "@/lib/dinner-link";
 import { dateOnlyToTimestamp, daysUntilTargetDay } from "@/lib/timezone";
 import { isInviteExpired } from "@/lib/utils";
@@ -120,8 +120,8 @@ export async function loadDinnerDetails({ supabase, admin, userId, members, club
 
   const [polls, options, votes, clubRsvps, oneOffRsvps, attempts, cohosts, myRatings, places] = await Promise.all([
     clubDinnerIds.length ? supabase.from("availability_polls").select("id, dinner_id, status").in("dinner_id", clubDinnerIds).then(rows) : [],
-    clubDinnerIds.length ? supabase.from("poll_options").select("dinner_id").in("dinner_id", clubDinnerIds).is("removed_at", null).then(rows) : [],
-    clubDinnerIds.length ? supabase.from("votes").select("dinner_id, user_id").in("dinner_id", clubDinnerIds).then(rows) : [],
+    clubDinnerIds.length ? supabase.from("poll_options").select("id, dinner_id").in("dinner_id", clubDinnerIds).is("removed_at", null).then(rows) : [],
+    clubDinnerIds.length ? supabase.from("votes").select("dinner_id, user_id, option_id").in("dinner_id", clubDinnerIds).then(rows) : [],
     clubDinnerIds.length ? supabase.from("rsvps").select("dinner_id, user_id, status").in("dinner_id", clubDinnerIds).then(rows) : [],
     oneOffIds.length ? admin.from("rsvps").select("dinner_id, user_id, status").in("dinner_id", oneOffIds).then(rows) : [],
     clubDinnerIds.length
@@ -166,7 +166,7 @@ export async function loadDinnerDetails({ supabase, admin, userId, members, club
       .map((n) => n.id);
     const answers = poll ? responsesOf.get(poll.id) ?? [] : [];
     const answered = (id: string) => hasAnsweredNights(answers.filter((r) => r.user_id === id), nightIds);
-    const voters = new Set((votesOf.get(d.id) ?? []).map((v) => v.user_id));
+    const voters = countedVoters(votesOf.get(d.id) ?? [], optionsOf.get(d.id) ?? []);
     const theirRsvps = rsvpsOf.get(d.id) ?? [];
     const closed = !!d.poll_closes_at && new Date(d.poll_closes_at) <= now;
     return {

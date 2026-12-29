@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { shownStep, wantedStep } from "@/lib/steps";
 
 /**
  * For a screen that asks one thing at a time. Each step has its own address (?step=2), so the
@@ -7,14 +9,21 @@ import { useSearchParams } from "next/navigation";
  */
 export function useSteps(last: number) {
   const params = useSearchParams();
-  const wanted = Math.trunc(Number(params.get("step"))) || 1;
-  const step = Math.min(Math.max(wanted, 1), last);
+  const wanted = wantedStep(params.get("step"));
+  const [reached, setReached] = useState(() => Math.min(wanted, last));
+  const step = shownStep({ wanted, last, reached });
 
-  const goTo = (next: number) => {
-    if (next === step) return;
+  const addressOf = (next: number) => {
     const address = new URLSearchParams(params);
     address.set("step", String(next));
-    window.history.pushState(null, "", `?${address}`);
+    return `?${address}`;
+  };
+  const goTo = (next: number) => {
+    if (next === step) return;
+    // After a refresh the address can still name a later step. Without this, Back would return to it
+    if (wanted !== step) window.history.replaceState(null, "", addressOf(step));
+    window.history.pushState(null, "", addressOf(next));
+    setReached((furthest) => Math.max(furthest, next));
   };
   return { step, goTo };
 }

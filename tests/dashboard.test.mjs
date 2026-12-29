@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDashboard, clubDinners, hasAnsweredNights } from "../lib/dashboard.ts";
+import { buildDashboard, clubDinners, countedVoters, hasAnsweredNights } from "../lib/dashboard.ts";
 
 const now = new Date("2026-12-29T18:00:00Z"); // Tuesday noon in Chicago
 const day = (d) => `${d}T12:00:00.000Z`;
@@ -255,6 +255,11 @@ test("nights are answered once every night has an answer, or none work", () => {
   assert.equal(hasAnsweredNights([yes("a")], ["a", "b"]), false);
   assert.equal(hasAnsweredNights([{ date_id: null, none_of_the_above: true }], ["a", "b"]), true);
   assert.equal(hasAnsweredNights([], ["a"]), false);
+});
+
+test("a vote for a place that was taken off the list doesn't count", () => {
+  const votes = [{ user_id: "maya", option_id: "kept" }, { user_id: "theo", option_id: "removed" }];
+  assert.deepEqual([...countedVoters(votes, [{ id: "kept" }])], ["maya"]);
 });
 
 // ── The club's own page ──

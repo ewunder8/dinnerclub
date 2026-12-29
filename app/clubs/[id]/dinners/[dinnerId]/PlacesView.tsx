@@ -42,6 +42,8 @@ type Props = {
   children: ReactNode;
 };
 
+const VOTE_NOT_SAVED = "Your vote wasn't saved. Try again.";
+
 /** Once the night is set: suggest places, vote, and the host picks the winner. */
 export default function PlacesView({
   dinnerId, club, hostedBy, night, options: savedOptions, members, userId, isHost, votingOpen, canSuggest, wishlist, dietaryNeeds, shareUrl, children,
@@ -70,25 +72,33 @@ export default function PlacesView({
   const winner = picked ?? leadingPlace(ranked);
   const nameOf = (id: string) => (id === userId ? "You" : members.find((m) => m.id === id)?.name ?? null);
 
-  const saveVote = async (optionId: string | null): Promise<boolean> => {
+  /** Null when it's saved, otherwise what to say */
+  const saveVote = async (optionId: string | null): Promise<string | null> => {
     const supabase = createClient();
+    if (optionId) {
+      // Checked before the old vote goes, so a place someone just removed doesn't cost them their vote
+      const { data: listed, error } = await supabase.from("poll_options").select("id").eq("id", optionId).is("removed_at", null).maybeSingle();
+      if (error) return VOTE_NOT_SAVED;
+      if (!listed) return "That place was just taken off the list. Pick another.";
+    }
     const { error } = await supabase.from("votes").delete().eq("dinner_id", dinnerId).eq("user_id", userId);
-    if (error) return false;
-    if (!optionId) return true;
+    if (error) return VOTE_NOT_SAVED;
+    if (!optionId) return null;
     const { error: insertError } = await supabase.from("votes").insert({ option_id: optionId, user_id: userId, dinner_id: dinnerId });
-    return !insertError;
+    return insertError ? VOTE_NOT_SAVED : null;
   };
 
   // Quick taps save one at a time, so the last one wins instead of colliding
-  const lastSave = useRef<Promise<boolean>>(Promise.resolve(true));
+  const lastSave = useRef<Promise<string | null>>(Promise.resolve(null));
 
   const vote = (optionId: string) => {
     const next = optionId === myOptionId ? null : optionId;
     startVoting(async () => {
       showMyVote(next);
-      const save = lastSave.current.then(() => saveVote(next)).catch(() => false);
+      const save = lastSave.current.then(() => saveVote(next)).catch(() => VOTE_NOT_SAVED);
       lastSave.current = save;
-      if (!(await save)) toast.error("Your vote wasn't saved. Try again.");
+      const problem = await save;
+      if (problem) toast.error(problem);
       startVoting(() => router.refresh());
     });
   };

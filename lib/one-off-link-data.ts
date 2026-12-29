@@ -21,7 +21,7 @@ export async function loadOneOffLink(token: string, userId: string | null): Prom
 
   const { data: invite, error: inviteError } = await admin
     .from("invite_links")
-    .select("dinner_id, status, expires_at")
+    .select("dinner_id, status")
     .eq("token", token)
     .is("club_id", null)
     .maybeSingle();

@@ -389,3 +389,9 @@ export function hasAnsweredNights(answers: { date_id: string | null; none_of_the
   if (answers.some((a) => a.none_of_the_above)) return true;
   return answers.length > 0 && nightIds.every((id) => answers.some((a) => a.date_id === id));
 }
+
+/** Who has voted for a place that's still on the list. */
+export function countedVoters(votes: { user_id: string; option_id: string }[], options: { id: string }[]): Set<string> {
+  const listed = new Set(options.map((o) => o.id));
+  return new Set(votes.filter((v) => listed.has(v.option_id)).map((v) => v.user_id));
+}

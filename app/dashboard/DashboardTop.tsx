@@ -25,7 +25,9 @@ export default function DashboardTop({ card: latestCard, tasks: allTasks, myName
   // After a No the card stays put until the next visit, so a slip is easy to fix
   const [keptCard, setKeptCard] = useState<DashboardCard | null>(null);
   const card = keptCard ?? latestCard;
-  const [answer, setAnswer] = useState<"going" | "not_going" | null>(null);
+  const [saved, setSaved] = useState<{ dinnerId: string | null; answer: "going" | "not_going" | null } | null>(null);
+  // Joining a club can bring a sooner dinner to the card, and this answer isn't for that one
+  const answer = card?.kind === "next" && saved?.dinnerId === card.dinnerId ? saved.answer : null;
   const [joined, setJoined] = useState<DashboardTask | null>(null);
   const tasks = allTasks.filter((task) => task.key !== joined?.key);
   const [caughtUp, setCaughtUp] = useState(false);
@@ -57,7 +59,7 @@ export default function DashboardTop({ card: latestCard, tasks: allTasks, myName
           answer={answer}
           myName={myName}
           onAnswer={(next) => {
-            setAnswer(next);
+            setSaved({ dinnerId: card.kind === "next" ? card.dinnerId : null, answer: next });
             setKeptCard(next === "not_going" ? card : null);
           }}
         />
